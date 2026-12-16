@@ -79,13 +79,18 @@
             will-change: transform;
         }
 
+        /* Патч 4.6: #top-panel — ОДНА горизонтальная строка по ширине стакана (406 px):
+           карточка счёта (flex: 1) + 3 квадратные кнопки 62×62 + карточка «СЛЕД.».
+           Двухэтажный стек .center-controls убран, шапка стала вдвое ниже. */
         #top-panel {
-            width: 370px;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-            align-items: start;
-            gap: 0.75rem;
-            margin-bottom: 25px;
+            width: 406px;
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+            margin-bottom: 10px;
             z-index: 10;
         }
 
@@ -97,19 +102,39 @@
             color: #5D4037; 
         }
 
+        /* Патч 4.6: карточка счёта в однострочном HUD — компактная, flex: 1,
+           без переноса и вылезания длинных чисел (score 99999 на ru/en/tr). */
         .score-box {
-            justify-self: end;
-            padding: 8px 10px;
+            flex: 1 1 auto;
+            min-width: 106px;
+            padding: 6px 8px;
             font-size: 16px;
             font-weight: 800;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            width: 120px;
-            height: 90px;
+            width: auto;
+            height: 72px;
             transition: transform 0.2s ease-in;
-            gap: 2px;
+            gap: 1px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .score-box > div {
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.2px;
+            line-height: 1.15;
+        }
+
+        .score-box > div:first-child {
+            font-size: 13px;
+        }
+
+        .score-box > div:last-child {
+            font-size: 11px;
         }
         
         .score-pop {
@@ -127,20 +152,28 @@
             font-variant-numeric: tabular-nums;
         }
 
+        /* Патч 4.6: три кнопки (Метёлка, Встряхнуть, Настройки) — в ОДИН ряд.
+           Порядок задаётся flex-order: бустеры слева, шестерёнка справа. */
+        #btn-settings { order: 2; }
+        .booster-panel { order: 1; }
+
         .center-controls {
-            justify-self: center;
+            flex: 0 0 auto;
             display: flex;
-            flex-direction: column;
-            gap: 8px;
+            flex-direction: row;
+            flex-wrap: nowrap;
             align-items: center;
             justify-content: center;
-            margin-top: 14px;
+            gap: 5px;
+            margin-top: 0;
         }
 
-        /* Патч 4: ряд бустеров в HUD (Метёлка + Встряхнуть) */
+        /* Патч 4: ряд бустеров в HUD (Метёлка + Встряхнуть) — только ряд, без margin */
         .booster-panel {
             display: flex;
-            gap: 6px;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            gap: 5px;
             align-items: center;
             justify-content: center;
         }
@@ -171,8 +204,8 @@
         }
 
         .btn-ctrl {
-            width: 48px;
-            height: 48px;
+            width: 62px;
+            height: 62px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -209,19 +242,20 @@
 
         .next-box-container {
             justify-self: start;
+            flex: 0 0 auto;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 5px;
-            padding: 10px;
-            width: 120px;
-            height: 90px;
+            gap: 4px;
+            padding: 6px;
+            width: 84px;
+            height: 72px;
         }
 
         .next-label {
             font-weight: 900;
-            font-size: 14px;
+            font-size: 12px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: #5D4037;
@@ -235,10 +269,10 @@
             flex: 0 0 auto;
             background: #F3E5D0;
             border: 2px dashed rgba(168, 120, 74, 0.55);
-            width: 56px;
-            height: 56px;
-            min-width: 56px;
-            min-height: 56px;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
             aspect-ratio: 1 / 1;
             border-radius: 50%;
             display: flex;
@@ -775,78 +809,42 @@
             outline-offset: 3px;
         }
 
-        /* Узкие телефоны (360×640 и подобные): компактный HUD, тач-цели не меньше 44 CSS px */
+        /* Узкие телефоны (360×640 и подобные). Патч 4.6: шапка однострочная,
+           своих размеров HUD в медиа-запросе БОЛЬШЕ НЕТ — только полоса эволюции. */
         @media (max-width: 420px) {
             #top-panel {
-                gap: 0.5rem;
-            }
-
-            .score-box,
-            .next-box-container {
-                width: 98px;
-                height: 86px;
-                padding: 6px 6px;
+                width: 406px;
+                gap: 4px;
+                margin-bottom: 8px;
             }
 
             .score-box {
-                font-size: 14px;
+                min-width: 100px;
             }
 
-            .score-box > div:first-child {
-                font-size: 12px !important;
-            }
-
-            .score-box > div:last-child {
-                font-size: 10px !important;
-            }
-
-            .next-label {
-                font-size: 12px;
-            }
-
-            .next-img-wrapper {
-                width: 42px;
-                height: 42px;
-            }
-
-            /* Патч 4.2: 70 логических px вместо 64/66 — после честного scale (~0.65 на 360x640)
-               кнопки дают >=45 CSS px (требование тач-целей >=44 CSS px). */
+            /* Патч 4.6: три кнопки 62 логических px; при scale ~0.72 на 360×640
+               62 * 0.72 ≈ 44.6 CSS px — норма тач-целей >= 44 CSS px соблюдена. */
             .btn-ctrl {
-                width: 70px;
-                height: 70px;
-            }
-
-            /* Два бустера в ряд — 70 логических px каждый */
-            .booster-panel .btn-ctrl {
-                width: 70px;
-                height: 70px;
-            }
-
-            .booster-panel {
-                gap: 4px;
-            }
-
-            .center-controls {
-                gap: 6px;
-                margin-top: 10px;
+                width: 62px;
+                height: 62px;
             }
 
             /* Компактная шестерёнка настроек, чтобы иконка не распирала кнопку */
             #btn-settings svg {
-                width: 26px;
-                height: 26px;
+                width: 30px;
+                height: 30px;
             }
-            /* Патч 4.4: эмодзи бустеров на узких экранах чуть крупнее */
+            /* Патч 4.6: эмодзи бустеров по центру кнопки 62×62 */
             .booster-emoji {
-                font-size: 27px;
-                transform: translate(-3px, -4px);
+                font-size: 26px;
+                transform: translate(-1px, -2px);
             }
 
             .booster-badge {
                 font-size: 10px;
                 padding: 3px 5px;
-                bottom: -4px;
-                right: -4px;
+                bottom: -3px;
+                right: -3px;
             }
 
             /* Патч 4.2: полоса эволюции на узких телефонах — 11 слотов по 28 px,
