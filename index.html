@@ -6,13 +6,8 @@
     <title>Cat Suika Game - Yandex Edition</title>
     <!-- Патч 4.5: иконка вкладки из готового спрайта — убирает 404 по favicon.ico -->
     <link rel="icon" type="image/webp" href="./assets/cat1.webp">
-    <!-- Matter.js Physics Engine -->
+    <!-- Matter.js Physics Engine (Патч 4.8: только локальный файл, внешний CDN-фолбэк удалён) -->
     <script src="assets/matter.min.js"></script>
-    <script>
-        if (typeof Matter === 'undefined') {
-            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"><\/script>');
-        }
-    </script>
     
     <!-- Yandex Games SDK: неблокирующая загрузка (в ZIP-билде площадка отдаёт /sdk.js).
          onerror — безопасный офлайн-фолбэк при локальном запуске вне площадки Яндекса -->
@@ -30,6 +25,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
+            overscroll-behavior: none;
         }
 
         body {
@@ -49,6 +45,7 @@
             font-synthesis: none;
             text-rendering: optimizeLegibility;
             touch-action: none;
+            overscroll-behavior: none;
             -webkit-user-select: none;
             user-select: none;
             color: #4A3F35;
@@ -1023,7 +1020,7 @@
             <div class="solid-panel next-box-container">
                 <div class="next-label" id="i18n-next">След.</div>
                 <div class="next-img-wrapper">
-                    <img id="next-item-img" src="" alt="Next Cat">
+                    <img id="next-item-img" src="" alt="Next Cat" draggable="false">
                 </div>
             </div>
         </div>
@@ -1032,7 +1029,7 @@
             <!-- Плашка режима удаления котиков -->
             <div id="target-mode-banner">
                 <span class="target-mode-text" id="i18n-target-prompt">Убери до 3 котиков (осталось: 3)</span>
-                <button class="target-cancel-btn" onclick="cancelTargetMode(event)" title="Готово">✓</button>
+                <button class="target-cancel-btn" id="btn-target-done" onclick="cancelTargetMode(event)" title="Готово" aria-label="Готово">✓</button>
             </div>
 
             <!-- Оверлей-холст для свечения поверх деревянных стен и пола -->
@@ -1130,17 +1127,17 @@
              и не залезает на игровое поле с активным котом. -->
         <div class="evo-strip-wrap">
             <div id="evo-strip" aria-hidden="true">
-                <img class="evo-icon" src="./assets/cat1.webp" data-level="0" alt="">
-                <img class="evo-icon" src="./assets/cat2.webp" data-level="1" alt="">
-                <img class="evo-icon" src="./assets/cat3.webp" data-level="2" alt="">
-                <img class="evo-icon" src="./assets/cat4.webp" data-level="3" alt="">
-                <img class="evo-icon" src="./assets/cat5.webp" data-level="4" alt="">
-                <img class="evo-icon" src="./assets/cat6.webp" data-level="5" alt="">
-                <img class="evo-icon" src="./assets/cat7.webp" data-level="6" alt="">
-                <img class="evo-icon" src="./assets/cat8.webp" data-level="7" alt="">
-                <img class="evo-icon" src="./assets/cat9.webp" data-level="8" alt="">
-                <img class="evo-icon" src="./assets/cat10.webp" data-level="9" alt="">
-                <img class="evo-icon" src="./assets/cat11.webp" data-level="10" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat1.webp" data-level="0" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat2.webp" data-level="1" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat3.webp" data-level="2" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat4.webp" data-level="3" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat5.webp" data-level="4" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat6.webp" data-level="5" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat7.webp" data-level="6" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat8.webp" data-level="7" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat9.webp" data-level="8" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat10.webp" data-level="9" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat11.webp" data-level="10" alt="">
             </div>
 
             <div id="evo-toast" role="status" aria-live="polite">
@@ -1444,6 +1441,16 @@
         let lastScoreSentTime = 0;
         let lastSentLeaderboardScore = 0;
         let isAudioSuspendedForAd = false;
+        // Патч 4.8: отдельный флаг паузы со стороны площадки (ysdk game_api_pause / game_api_resume),
+        // чтобы события visibilitychange / blur / focus не снимали платформенную паузу.
+        let isPlatformPaused = false;
+        // Патч 4.8: идёт ли сейчас рекламный брейк (ставится в beginAdBreak, снимается в endAdBreak)
+        let isAdShowing = false;
+        // Патч 4.8: in-flight флаги рекламных действий — защита от двойного тапа
+        let isBoosterAdInFlight = false;
+        let isShakeAdInFlight = false;
+        let isRescueAdInFlight = false;
+        let isResetAdInFlight = false;
         let hasRevivedThisGame = false;
         let isGameReadyReported = false;
         let isGameplayActive = false;
@@ -1513,7 +1520,9 @@
                     showEvolutionToast(level, false);
                 }
             }
-            refreshEvoStripLabels();
+            // Патч 4.8: всегда передаём актуального «самого высокого кота на поле»,
+            // иначе сброс подсветки .highest терялся при появлении нового вида.
+            refreshEvoStripLabels(getHighestCatOnField());
             return isNew;
         }
 
@@ -1884,6 +1893,7 @@
         // Единая точка входа в рекламный брейк и выхода из него
         function beginAdBreak() {
             isAudioSuspendedForAd = true;
+            isAdShowing = true;
             notifyGameplayStop();
             if (audioCtx && audioCtx.state === 'running') {
                 audioCtx.suspend().catch(() => {});
@@ -1892,21 +1902,72 @@
 
         function endAdBreak() {
             isAudioSuspendedForAd = false;
+            isAdShowing = false;
             if (!isMuted && audioCtx && audioCtx.state === 'suspended') {
                 audioCtx.resume().catch(() => {});
             }
         }
 
+        // Патч 4.8 (P0 #2): обработчики game_api_pause / game_api_resume объявлены ниже.
         // Возобновляем геймплей только если игрок реально в игре, а не в меню/на паузе/в Game Over
         function resumeGameplayIfAllowed() {
-            if (!isPaused && !isGameOver && !isAudioSuspendedForAd && !document.hidden) {
+            if (!isPaused && !isGameOver && !isAudioSuspendedForAd && !isPlatformPaused && !document.hidden) {
                 resumeAudioContext();
                 notifyGameplayStart();
             }
         }
 
+        // ===== Патч 4.8 (P0 #2): события площадки game_api_pause / game_api_resume =====
+        // Платформа сама просит поставить игру на паузу (например, показ своего оверлея).
+        // Флаг isPlatformPaused отдельный: пользовательские модалки и фокус окна его не снимают.
+        function handlePlatformPause() {
+            isPlatformPaused = true;
+            isPaused = true;
+            pauseAudioContext();
+            notifyGameplayStop();
+            syncRenderLoopToGameState();
+        }
+
+        function handlePlatformResume() {
+            isPlatformPaused = false;
+            // Звук возвращаем, только если игрок не выключил его сам и не идёт реклама
+            if (!isMuted && !isAdShowing && !isAudioSuspendedForAd) {
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+            // Снимаем паузу ТОЛЬКО если поверх игры ничего не открыто и не идёт реклама
+            if (isAdShowing || isAudioSuspendedForAd || document.hidden) return;
+            if (isGameOver) return;
+            if (isShaking) return;
+            if (hasBlockingModalOpen()) {
+                // Модалка открыта — игра обязана остаться на паузе
+                isPaused = true;
+                syncRenderLoopToGameState();
+                return;
+            }
+            isPaused = false;
+            syncRenderLoopToGameState();
+            notifyGameplayStart();
+            if (isSpawnDelayed) {
+                isSpawnDelayed = false;
+                ensureDropperReady();
+                canDrop = true;
+            }
+        }
+
         // § 1.6 Отключение контекстного меню браузера
         document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            return false;
+        });
+
+        // Патч 4.8: запрет перетаскивания картинок и bounce-скролла / pinch-жестов iOS
+        document.addEventListener('dragstart', (e) => {
+            e.preventDefault();
+            return false;
+        });
+        document.addEventListener('gesturestart', (e) => {
             e.preventDefault();
             return false;
         });
@@ -2048,7 +2109,15 @@
         let shakeNextImpulseTime = 0;
         let animationFrameId = null;
 
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // Патч 4.8: если AudioContext недоступен (или конструктор бросает), игра работает без звука
+        let audioCtx = null;
+        try {
+            const AudioCtor = window.AudioContext || window.webkitAudioContext;
+            audioCtx = AudioCtor ? new AudioCtor() : null;
+        } catch (e) {
+            audioCtx = null;
+            console.log('[Audio]: AudioContext недоступен, звук отключён');
+        }
         const audioBuffers = {};
         let isMuted = false;
         
@@ -2062,6 +2131,7 @@
         // Ленивая загрузка одного звука: декодируется только когда реально понадобился
         const audioLoading = {};
         function loadAudio(name) {
+            if (!audioCtx) return Promise.resolve();
             if (!audioPaths[name]) return Promise.resolve();
             if (audioBuffers[name]) return Promise.resolve();
             if (audioLoading[name]) return audioLoading[name];
@@ -2090,6 +2160,7 @@
 
         // Подгрузка звука по требованию (первое действие игрока / первое использование звука)
         function ensureAudio(name) {
+            if (!audioCtx) return Promise.resolve();
             if (audioBuffers[name]) return Promise.resolve();
             if (audioLoading[name]) return audioLoading[name];
             return loadAudio(name);
@@ -3125,6 +3196,10 @@
 
         function triggerGameOver() {
             isGameOver = true;
+            // Патч 4.8: баннер и оверлей «Метёлки» не должны висеть поверх экрана Game Over
+            try {
+                cancelTargetMode();
+            } catch (e) {}
             notifyGameplayStop();
             syncRenderLoopToGameState();
             // Патч 3: партия проиграна — сохранённое поле убираем, чтобы игрок
@@ -3163,11 +3238,13 @@
             flushPlayerData(true);
         }
 
+        // Патч 4.8: in-flight флаг объявлен на верхнем уровне скрипта (isRescueAdInFlight)
         function useRewardedRescue(event) {
             if (event) {
                 event.stopPropagation();
                 event.preventDefault();
             }
+            if (isRescueAdInFlight) return;
             if (hasRevivedThisGame) return;
 
             notifyGameplayStop();
@@ -3179,29 +3256,45 @@
                 return;
             }
 
-            notifyGameplayStop();
-            ysdk.adv.showRewardedVideo({
-                callbacks: {
-                    onOpen: () => {
-                        beginAdBreak();
-                        isPaused = true;
-                    },
-                    onRewarded: () => {
-                        applyRescue();
-                    },
-                    onClose: () => {
-                        endAdBreak();
-                        isPaused = false;
-                        resumeGameplayIfAllowed();
-                    },
-                    onError: (e) => {
-                        console.log('Ошибка rewarded рекламы', e);
-                        endAdBreak();
-                        isPaused = false;
-                        resumeGameplayIfAllowed();
+            isRescueAdInFlight = true;
+            let isRescueAdClosed = false;
+            const finishRescueAd = () => {
+                if (isRescueAdClosed) return;
+                isRescueAdClosed = true;
+                isRescueAdInFlight = false;
+                endAdBreak();
+                isPaused = false;
+                resumeGameplayIfAllowed();
+            };
+
+            try {
+                ysdk.adv.showRewardedVideo({
+                    callbacks: {
+                        onOpen: () => {
+                            beginAdBreak();
+                            isPaused = true;
+                        },
+                        onRewarded: () => {
+                            applyRescue();
+                        },
+                        onClose: () => {
+                            finishRescueAd();
+                        },
+                        onError: (e) => {
+                            console.log('Ошибка rewarded рекламы', e);
+                            finishRescueAd();
+                        }
                     }
-                }
-            });
+                });
+            } catch (err) {
+                // Синхронное исключение внутри рекламного SDK не должно оставлять вечную паузу
+                console.log('Синхронная ошибка показа rewarded-рекламы', err);
+                isRescueAdInFlight = false;
+                isRescueAdClosed = true;
+                endAdBreak();
+                isPaused = false;
+                resumeGameplayIfAllowed();
+            }
         }
 
         function applyRescue() {
@@ -3290,6 +3383,8 @@
         function openBoosterModal(event) {
             if (event) event.stopPropagation();
             if (isGameOver || isPaused || isTargetModeActive || hasUsedBoosterThisGame) return;
+            // Патч 4.8: во время анимации встряски стакан трогать нельзя (как в openShakeModal)
+            if (isShaking) return;
 
             // Патч 4: «Метёлка» удаляет ЛЮБОГО 1 кота, пока поле не пустое
             const bodies = Composite.allBodies(engine.world);
@@ -3331,6 +3426,10 @@
             if (event) event.stopPropagation();
             document.getElementById('booster-modal').style.display = 'none';
 
+            // Патч 4.8: защита от двойного тапа — пока реклама не завершилась, второй запуск игнорируем
+            if (isBoosterAdInFlight) return;
+            if (isAdShowing) return;
+
             if (!ysdk || !ysdk.adv) {
                 console.log("Реклама не поддерживается локально — включаем выбор котика для теста");
                 markBoosterUsed();
@@ -3344,37 +3443,49 @@
             // Патч 4.7.3: награду только КОПИМ в onRewarded, а режим метёлки включаем строго в onClose.
             // Иначе принудительный isPaused = false размораживал физику и звук под открытым рекламным окном.
             let rewardGranted = false;
-            ysdk.adv.showRewardedVideo({
-                callbacks: {
-                    onOpen: () => {
-                        beginAdBreak();
-                        isPaused = true;
-                    },
-                    onRewarded: () => {
-                        markBoosterUsed();
-                        rewardGranted = true;
-                        // Пока рекламное окно не закрыто — игра обязана оставаться на паузе
-                        isPaused = true;
-                    },
-                    onClose: () => {
-                        endAdBreak();
-                        isPaused = false;
-                        if (rewardGranted && !isGameOver) {
-                            // Патч 4.7.3: страховка от софтлока — если таймер спавна протух,
-                            // пока шла реклама, выдаём нового дроппера ДО включения режима метёлки.
-                            ensureDropperReady();
-                            enableTargetMode();
+            isBoosterAdInFlight = true;
+            try {
+                ysdk.adv.showRewardedVideo({
+                    callbacks: {
+                        onOpen: () => {
+                            beginAdBreak();
+                            isPaused = true;
+                        },
+                        onRewarded: () => {
+                            markBoosterUsed();
+                            rewardGranted = true;
+                            // Пока рекламное окно не закрыто — игра обязана оставаться на паузе
+                            isPaused = true;
+                        },
+                        onClose: () => {
+                            isBoosterAdInFlight = false;
+                            endAdBreak();
+                            isPaused = false;
+                            if (rewardGranted && !isGameOver) {
+                                // Патч 4.7.3: страховка от софтлока — если таймер спавна протух,
+                                // пока шла реклама, выдаём нового дроппера ДО включения режима метёлки.
+                                ensureDropperReady();
+                                enableTargetMode();
+                            }
+                            resumeGameplayIfAllowed();
+                        },
+                        onError: (e) => {
+                            console.log('Ошибка rewarded рекламы бустера', e);
+                            isBoosterAdInFlight = false;
+                            endAdBreak();
+                            isPaused = false;
+                            resumeGameplayIfAllowed();
                         }
-                        resumeGameplayIfAllowed();
-                    },
-                    onError: (e) => {
-                        console.log('Ошибка rewarded рекламы бустера', e);
-                        endAdBreak();
-                        isPaused = false;
-                        resumeGameplayIfAllowed();
                     }
-                }
-            });
+                });
+            } catch (err) {
+                // Патч 4.8: синхронное исключение внутри SDK не должно оставлять игру в вечной паузе
+                console.log('Синхронная ошибка показа rewarded рекламы бустера', err);
+                isBoosterAdInFlight = false;
+                endAdBreak();
+                isPaused = false;
+                resumeGameplayIfAllowed();
+            }
         }
 
         // ===== Патч 4: бустер «Встряхнуть стакан» (rewarded) =====
@@ -3423,7 +3534,14 @@
         function confirmShakeAd(event) {
             if (event) event.stopPropagation();
             isShakeModalOpen = false;
-            document.getElementById('shake-modal').style.display = 'none';
+            try {
+                const shakeModalEl = document.getElementById('shake-modal');
+                if (shakeModalEl) shakeModalEl.style.display = 'none';
+            } catch (e) {}
+
+            // Патч 4.8: двойной тап не должен запускать две рекламы подряд
+            if (isShakeAdInFlight) return;
+            if (isAdShowing) return;
 
             // Офлайн-режим (вне площадки): выдаём бустер сразу — как в confirmBoosterAd
             if (!ysdk || !ysdk.adv) {
@@ -3437,31 +3555,43 @@
             }
 
             notifyGameplayStop();
-            ysdk.adv.showRewardedVideo({
-                callbacks: {
-                    onOpen: () => {
-                        beginAdBreak();
-                        isPaused = true;
-                    },
-                    onRewarded: () => {
-                        markShakeUsed();
-                        isPaused = false;
-                        syncRenderLoopToGameState();
-                        startShakeField();
-                    },
-                    onClose: () => {
-                        endAdBreak();
-                        isPaused = false;
-                        resumeGameplayIfAllowed();
-                    },
-                    onError: (e) => {
-                        console.log('Ошибка rewarded рекламы встряски', e);
-                        endAdBreak();
-                        isPaused = false;
-                        resumeGameplayIfAllowed();
+            isShakeAdInFlight = true;
+            try {
+                ysdk.adv.showRewardedVideo({
+                    callbacks: {
+                        onOpen: () => {
+                            beginAdBreak();
+                            isPaused = true;
+                        },
+                        onRewarded: () => {
+                            markShakeUsed();
+                            isPaused = false;
+                            syncRenderLoopToGameState();
+                            startShakeField();
+                        },
+                        onClose: () => {
+                            isShakeAdInFlight = false;
+                            endAdBreak();
+                            isPaused = false;
+                            resumeGameplayIfAllowed();
+                        },
+                        onError: (e) => {
+                            console.log('Ошибка rewarded рекламы встряски', e);
+                            isShakeAdInFlight = false;
+                            endAdBreak();
+                            isPaused = false;
+                            resumeGameplayIfAllowed();
+                        }
                     }
-                }
-            });
+                });
+            } catch (err) {
+                // Патч 4.8: синхронное исключение внутри SDK — не оставляем вечную паузу
+                console.log('Синхронная ошибка показа rewarded-рекламы встряски', err);
+                isShakeAdInFlight = false;
+                endAdBreak();
+                isPaused = false;
+                resumeGameplayIfAllowed();
+            }
         }
 
         function markShakeUsed() {
@@ -4135,8 +4265,14 @@
         function closeSettings(e) {
             if (e) e.stopPropagation();
             document.getElementById('settings-modal').style.display = 'none';
-            
+
             setTimeout(() => {
+                // Патч 4.8: не снимаем паузу, если её держит площадка, реклама или другая модалка
+                if (isPlatformPaused || isAdShowing || isAudioSuspendedForAd || isGameOver || hasBlockingModalOpen()) {
+                    isPaused = true;
+                    syncRenderLoopToGameState();
+                    return;
+                }
                 isPaused = false;
                 notifyGameplayStart();
                 syncRenderLoopToGameState();
@@ -4173,6 +4309,8 @@
         }
 
         function resetGameWrapper(e) {
+            // Патч 4.8: защита от двойного тапа — второй клик не запускает вторую рекламу/рестарт
+            if (isResetAdInFlight) return;
             restartCount++;
             // Досылаем рекорд и накопленные сохранения ДО рестарта
             flushScoreToLeaderboard();
@@ -4181,22 +4319,39 @@
             if (canShowInterstitial()) {
                 lastInterstitialTime = Date.now();
                 notifyGameplayStop();
-                ysdk.adv.showFullscreenAdv({
-                    callbacks: {
-                        onOpen: () => {
-                            beginAdBreak();
-                            isPaused = true;
-                        },
-                        onClose: () => {
-                            endAdBreak();
-                            executeReset(e);
-                        },
-                        onError: () => {
-                            endAdBreak();
-                            executeReset(e);
+                isResetAdInFlight = true;
+                let isResetAdClosed = false;
+                const finishInterstitial = () => {
+                    if (isResetAdClosed) return;
+                    isResetAdClosed = true;
+                    isResetAdInFlight = false;
+                    endAdBreak();
+                    executeReset(e);
+                };
+                try {
+                    ysdk.adv.showFullscreenAdv({
+                        callbacks: {
+                            onOpen: () => {
+                                beginAdBreak();
+                                isPaused = true;
+                            },
+                            onClose: () => {
+                                finishInterstitial();
+                            },
+                            onError: () => {
+                                finishInterstitial();
+                            }
                         }
-                    }
-                });
+                    });
+                } catch (err) {
+                    // Синхронное исключение внутри SDK — не оставляем вечную паузу и не блокируем рестарт
+                    console.log('Синхронная ошибка показа fullscreen-рекламы', err);
+                    isResetAdInFlight = false;
+                    isResetAdClosed = true;
+                    endAdBreak();
+                    isPaused = false;
+                    executeReset(e);
+                }
             } else {
                 executeReset(e);
             }
@@ -4347,6 +4502,16 @@
                     ysdk = await yaGamesGlobal.init();
                     console.log('✓ Yandex Games SDK успешно инициализирован');
 
+                    // Патч 4.8 (P0 #2): пауза/возобновление со стороны площадки
+                    if (typeof ysdk.on === 'function') {
+                        try {
+                            ysdk.on('game_api_pause', handlePlatformPause);
+                            ysdk.on('game_api_resume', handlePlatformResume);
+                        } catch (e) {
+                            console.log('Не удалось подписаться на события площадки', e);
+                        }
+                    }
+
                     // § 2.14 Язык интерфейса.
                     // Патч 2: ?lang= из URL имеет приоритет и НЕ перезатирается языком площадки.
                     let urlLangForced = false;
@@ -4433,11 +4598,10 @@
                     bestScore = parseInt(localStorage.getItem('cats_best_score') || '0', 10);
                 } catch(e) {}
             }
-            if (localStorage.getItem('cats_is_muted') !== null) {
-                try {
-                    isMuted = localStorage.getItem('cats_is_muted') === 'true';
-                } catch(e) {}
-            }
+            try {
+                const storedMute = localStorage.getItem('cats_is_muted');
+                if (storedMute !== null) isMuted = storedMute === 'true';
+            } catch (e) {}
 
             // Патч 3: локальная коллекция видов подтягивается ДО слияния с облаком.
             // STARTER_DISCOVERED (уровни 0..3) всегда считаются открытыми.
@@ -4685,6 +4849,50 @@
             listContainer.innerHTML = html;
         }
 
+        // Патч 4.8 (P0): закрытие таблицы рекордов без софтлока.
+        // Показывается она ПОВЕРХ настроек (showLeaderboard прячет #settings-modal, но пауза
+        // остаётся), поэтому при закрытии надо честно вернуть игрока либо в настройки,
+        // либо в игру — но никогда не оставить с isPaused === true и мёртвым рендер-циклом.
+        function closeLeaderboard() {
+            const lbModal = document.getElementById('leaderboard-modal');
+            if (lbModal) lbModal.style.display = 'none';
+
+            // Любая другая модалка/экран, которые ещё видны под лидербордом
+            const settingsModal = document.getElementById('settings-modal');
+            const boosterModal = document.getElementById('booster-modal');
+            const shakeModal = document.getElementById('shake-modal');
+            const gameOverEl = document.getElementById('game-over-screen');
+            const isShown = (el) => !!el && el.style.display === 'flex';
+            const otherModalOpen = isShown(settingsModal) || isShown(boosterModal)
+                || isShown(shakeModal) || isShown(gameOverEl);
+
+            // Под лидербордом остались настройки — управление возвращается в них, пауза сохраняется
+            if (otherModalOpen) {
+                isPaused = true;
+                syncRenderLoopToGameState();
+                return;
+            }
+
+            // Прочие блокировки: платформенная пауза, реклама, встряска — игру не будим
+            if (isPlatformPaused || isAdShowing || isAudioSuspendedForAd || isShaking) {
+                isPaused = true;
+                syncRenderLoopToGameState();
+                return;
+            }
+
+            isPaused = false;
+            syncRenderLoopToGameState();
+            notifyGameplayStart();
+            // Страховка от «пустого экрана»: если дроппер протух, пока висела модалка, выдаём новый
+            if (!isGameOver && isSpawnDelayed) {
+                isSpawnDelayed = false;
+                ensureDropperReady();
+                canDrop = true;
+            }
+        }
+        // Экспорт для inline-onclick в разметке (кнопка «Закрыть» у лидерборда)
+        window.closeLeaderboard = closeLeaderboard;
+
         function showLeaderboard() {
             document.getElementById('settings-modal').style.display = 'none';
             document.getElementById('leaderboard-modal').style.display = 'flex';
@@ -4721,36 +4929,22 @@
             }
         }
 
-        // Патч 4.7.3: отладочный хук ТОЛЬКО для автотестов (Playwright). Ничего не меняет в игре,
-        // отдаёт снимок состояния и позволяет подменить рекламный SDK для проверки порядка колбэков.
-        window.__catGameDebug = {
-            getState: () => {
-                const cats = [];
-                try {
-                    const bodies = (engine && engine.world) ? Composite.allBodies(engine.world) : [];
-                    for (let i = 0; i < bodies.length; i++) {
-                        const b = bodies[i];
-                        if (!b || b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
-                        cats.push({ l: parseInt(b.label, 10), x: b.position.x, y: b.position.y });
-                    }
-                } catch (e) {}
-                return {
-                    isPaused: isPaused,
-                    isGameOver: isGameOver,
-                    isTargetModeActive: isTargetModeActive,
-                    hasUsedBooster: hasUsedBoosterThisGame,
-                    canDrop: canDrop,
-                    hasActiveDropper: !!activeDropper,
-                    dropper: activeDropper
-                        ? { x: activeDropper.position.x, y: activeDropper.position.y, l: parseInt(activeDropper.label, 10) }
-                        : null,
-                    cats: cats,
-                    nextCatLevel: nextCatLevel
-                };
-            },
-            setMockAdv: (mockAdv) => { ysdk = { adv: mockAdv }; },
-            clearMockAdv: () => { ysdk = null; }
-        };
+        // ===== Патч 4.8 (P0 #1): безопасное закрытие таблицы рекордов =====
+        // Показ лидерборда прячет #settings-modal, из-за чего после закрытия
+        // игрок оставался с isPaused === true и пустым экраном. Ниже — единый гейт
+        // «что-то открыто поверх игры» и корректный возврат управления.
+        function isModalShownById(id) {
+            const el = document.getElementById(id);
+            return !!el && el.style.display === 'flex';
+        }
+
+        function hasBlockingModalOpen() {
+            return isModalShownById('settings-modal')
+                || isModalShownById('leaderboard-modal')
+                || isModalShownById('booster-modal')
+                || isModalShownById('shake-modal')
+                || isModalShownById('game-over-screen');
+        }
 
         // Старт по DOMContentLoaded вместо window.onload: не ждём догрузки всех ресурсов страницы
         let isBootstrapped = false;
