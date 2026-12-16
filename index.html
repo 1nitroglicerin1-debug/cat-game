@@ -542,6 +542,131 @@
             line-height: 1;
         }
 
+        /* ===== Патч 3: полоса эволюции, тост нового вида, бейдж рекорда ===== */
+
+        #evo-strip {
+            width: 406px;
+            height: 44px;
+            margin-top: 8px;
+            box-sizing: border-box;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 3px;
+            padding: 0 8px;
+            background: rgba(253, 251, 247, 0.92);
+            border: 2px solid #C48A5E;
+            border-radius: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+        }
+
+        .evo-icon {
+            width: 28px;
+            height: 28px;
+            flex: 0 0 auto;
+            display: block;
+            object-fit: contain;
+            box-sizing: border-box;
+            border-radius: 50%;
+            padding: 1px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            pointer-events: none;
+        }
+
+        /* Ещё не открытый кот — тёмный силуэт */
+        .evo-icon.locked {
+            filter: brightness(0) opacity(0.22);
+        }
+
+        /* Самый высокий кот на поле — мягкая подсветка */
+        .evo-icon.highest {
+            box-shadow: 0 0 0 2px #FF8A3D, 0 0 10px rgba(255, 138, 61, 0.65);
+            transform: scale(1.08);
+        }
+
+        /* Неблокирующий тост поверх верха стакана */
+        #evo-toast {
+            display: none;
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 22;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px 6px 8px;
+            background: rgba(253, 251, 247, 0.96);
+            border: 2px solid #C48A5E;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            pointer-events: none;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        #evo-toast.show {
+            opacity: 1;
+        }
+
+        #evo-toast img {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            display: block;
+            flex: 0 0 auto;
+        }
+
+        #evo-toast .evo-toast-text {
+            font-size: 14px;
+            font-weight: 800;
+            color: #5D4037;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            line-height: 1.15;
+        }
+
+        #evo-toast.max {
+            border-color: #FF8A3D;
+            background: linear-gradient(135deg, #FFF3C4, #FFD37A);
+            box-shadow: 0 8px 24px rgba(255, 138, 61, 0.55);
+            padding: 7px 16px 7px 8px;
+        }
+
+        #evo-toast.max .evo-toast-text {
+            color: #B34700;
+            font-size: 15px;
+        }
+
+        /* Экран Game Over: строка лучшего рекорда и бейдж «Новый рекорд!» */
+        .go-best-line {
+            font-size: 17px;
+            margin: 0;
+            color: #5D4037;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #go-best-val {
+            font-weight: 800;
+            color: #795548;
+        }
+
+        #go-new-record {
+            display: none;
+            align-self: center;
+            padding: 5px 14px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #FFB300, #FF7A00);
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 12px rgba(255, 122, 0, 0.45);
+            line-height: 1.15;
+        }
+
         /* ===== Патч 2: адаптивность, доступность, узкие экраны ===== */
 
         /* Клавиатурный фокус: видимое кольцо только при навигации с клавиатуры */
@@ -599,6 +724,21 @@
 
             /* Компактный SVG, чтобы иконка не распирала кнопку */
             .btn-ctrl svg {
+                width: 26px;
+                height: 26px;
+            }
+
+            /* Патч 3: компактная полоса эволюции на узких телефонах (ровно по ширине стакана 370+18+18) */
+            #evo-strip {
+                width: 406px;
+                height: 40px;
+                margin-top: 6px;
+                padding: 0 6px;
+                gap: 2px;
+                border-radius: 12px;
+            }
+
+            .evo-icon {
                 width: 26px;
                 height: 26px;
             }
@@ -666,6 +806,12 @@
                 <div class="warning-text" id="warning-timer">3</div>
             </div>
 
+            <!-- Патч 3: неблокирующий тост «Новый вид кота» / «Максимальная эволюция!» -->
+            <div id="evo-toast" role="status" aria-live="polite">
+                <img id="evo-toast-img" src="" alt="">
+                <span class="evo-toast-text" id="evo-toast-text"></span>
+            </div>
+
             <!-- Settings / Pause Menu -->
             <div id="settings-modal" class="modal-overlay">
                 <div class="menu-content">
@@ -709,9 +855,13 @@
             <div id="game-over-screen" class="modal-overlay">
                 <div class="menu-content">
                     <h2 id="i18n-gameover-title">Игра окончена!</h2>
-                    <p style="font-size: 19px; margin: 4px 0 12px 0; color: #5D4037;">
+                    <p style="font-size: 19px; margin: 4px 0 2px 0; color: #5D4037;">
                         <span id="i18n-final-score">Итоговый счет: </span><span id="final-score" style="font-weight: bold; color: #D35400;">0</span>
                     </p>
+                    <p class="go-best-line">
+                        <span id="i18n-go-best">Рекорд: </span><span id="gameover-best">0</span>
+                    </p>
+                    <div id="new-record-badge">Новый рекорд!</div>
                     <button class="menu-btn btn-reward" id="btn-save-gameover" onclick="useRewardedRescue(event)">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -722,6 +872,22 @@
                 </div>
             </div>
         </div>
+
+        <!-- Патч 3: тонкая полоса эволюции (11 мини-иконок) под стаканом -->
+        <div id="evo-strip" aria-hidden="true">
+            <img class="evo-icon" src="./assets/cat1.webp" data-level="0" alt="">
+            <img class="evo-icon" src="./assets/cat2.webp" data-level="1" alt="">
+            <img class="evo-icon" src="./assets/cat3.webp" data-level="2" alt="">
+            <img class="evo-icon" src="./assets/cat4.webp" data-level="3" alt="">
+            <img class="evo-icon" src="./assets/cat5.webp" data-level="4" alt="">
+            <img class="evo-icon" src="./assets/cat6.webp" data-level="5" alt="">
+            <img class="evo-icon" src="./assets/cat7.webp" data-level="6" alt="">
+            <img class="evo-icon" src="./assets/cat8.webp" data-level="7" alt="">
+            <img class="evo-icon" src="./assets/cat9.webp" data-level="8" alt="">
+            <img class="evo-icon" src="./assets/cat10.webp" data-level="9" alt="">
+            <img class="evo-icon" src="./assets/cat11.webp" data-level="10" alt="">
+        </div>
+
     </div>
 
     <script>
@@ -754,8 +920,13 @@
                 booster_watch: "СМОТРЕТЬ (РЕКЛАМА)",
                 cancel: "ОТМЕНА",
                 settings_title: "Настройки",
-                target_done: "Готово"
-
+                target_done: "Готово",
+                new_record: "НОВЫЙ РЕКОРД!",
+                go_best: "Рекорд: ",
+                evo_new_cat: "НОВЫЙ ВИД: {n}",
+                evo_max_evolution: "Максимальная эволюция!",
+                evo_strip_hint: "Открыто видов: {n} из 11",
+                evo_max_done: "Все 11 видов открыты!"
             },
             en: {
                 score: "Score:",
@@ -785,7 +956,13 @@
                 booster_watch: "WATCH (AD)",
                 cancel: "CANCEL",
                 settings_title: "Settings",
-                target_done: "Done"
+                target_done: "Done",
+                new_record: "NEW RECORD!",
+                go_best: "Best: ",
+                evo_new_cat: "NEW CAT: {n}",
+                evo_max_evolution: "Maximum evolution!",
+                evo_strip_hint: "Unlocked: {n} of 11",
+                evo_max_done: "All 11 cats unlocked!"
             },
             tr: {
                 score: "Puan:",
@@ -815,7 +992,13 @@
                 booster_watch: "İZLE (REKLAM)",
                 cancel: "İPTAL",
                 settings_title: "Ayarlar",
-                target_done: "Tamam"
+                target_done: "Tamam",
+                new_record: "YENİ REKOR!",
+                go_best: "En iyi: ",
+                evo_new_cat: "YENİ KEDİ: {n}",
+                evo_max_evolution: "Maksimum evrim!",
+                evo_strip_hint: "Açılan tür: {n} / 11",
+                evo_max_done: "11 kedinin tümü açıldı!"
             }
         };
 
@@ -935,6 +1118,15 @@
             const soundBtn = document.getElementById('btn-sound');
             if (soundBtn) soundBtn.innerText = isMuted ? t.sound_off : t.sound_on;
 
+            // Патч 3: локализация новых элементов (Game Over, полоса эволюции, тост)
+            const newRecordBadge = document.getElementById('new-record-badge');
+            if (newRecordBadge) newRecordBadge.innerText = t.new_record;
+
+            const i18nGoBest = document.getElementById('i18n-go-best');
+            if (i18nGoBest) i18nGoBest.innerText = t.go_best;
+
+            refreshEvoStripLabels();
+
             updateTargetBannerText();
         }
 
@@ -955,7 +1147,384 @@
         let isFirstFrameRendered = false;
         let areSoundsPreloaded = false;
 
-        // § 1.19.3 GameplayAPI - разметка геймплея.
+        // ===== Патч 3: бессрочное сохранение поля, коллекция видов, рекорд партии =====
+        const FIELD_STATE_KEY = 'cats_field_state';
+        const FIELD_STATE_VERSION = 1;
+        const DISCOVERED_CATS_KEY = 'cats_discovered';
+        // Уровни, которые считаются открытыми с самого старта (базовые коты 1-4)
+        const STARTER_DISCOVERED = [0, 1, 2, 3];
+        let discoveredCats = [];            // массив уровней 0..10, открытых за всё время
+        let isNewRecordThisGame = false;    // текущая партия побила рекорд начала партии
+        let bestAtGameStart = 0;            // рекорд на момент старта партии
+        let pendingCloudFieldState = null;  // облачный сейв поля (сливается после initPlayer)
+        // Патч 3: сделал ли игрок хотя бы один бросок в текущей сессии страницы.
+        // Защищает живой стакан от перезаписи отложенным облачным сейвом (гонка initPlayer).
+        let hasPlayerActedThisSession = false;
+
+        // ---------- Коллекция открытых видов ----------
+        function readLocalDiscovered() {
+            try {
+                const raw = localStorage.getItem(DISCOVERED_CATS_KEY);
+                if (!raw) return [];
+                const arr = JSON.parse(raw);
+                if (!Array.isArray(arr)) return [];
+                return arr.filter(n => Number.isInteger(n) && n >= 0 && n < CAT_LEVELS.length);
+            } catch (e) { return []; }
+        }
+
+        function writeLocalDiscovered() {
+            try {
+                localStorage.setItem(DISCOVERED_CATS_KEY, JSON.stringify(discoveredCats));
+            } catch (e) {}
+        }
+
+        function mergeDiscovered(a, b) {
+            const set = new Set();
+            [a, b].forEach(arr => {
+                if (Array.isArray(arr)) {
+                    arr.forEach(n => {
+                        const v = Number(n);
+                        if (Number.isInteger(v) && v >= 0 && v < CAT_LEVELS.length) set.add(v);
+                    });
+                }
+            });
+            return Array.from(set).sort((x, y) => x - y);
+        }
+
+        function isDiscovered(level) {
+            return discoveredCats.indexOf(level) !== -1;
+        }
+
+        // Регистрирует открытие вида. Возвращает true, если вид новый.
+        function markCatDiscovered(level, opts) {
+            if (!Number.isInteger(level) || level < 0 || level >= CAT_LEVELS.length) return false;
+            const isNew = !isDiscovered(level);
+            if (isNew) {
+                discoveredCats.push(level);
+                discoveredCats.sort((x, y) => x - y);
+                writeLocalDiscovered();
+                scheduleCloudSave();
+                if (level === CAT_LEVELS.length - 1) {
+                    showEvolutionToast(level, true);
+                } else if (!(opts && opts.silent)) {
+                    showEvolutionToast(level, false);
+                }
+            }
+            refreshEvoStripLabels();
+            return isNew;
+        }
+
+        // ---------- Полоса эволюции под стаканом ----------
+        // Подсвечивает иконки: открытые — в цвете, остальные — тёмные силуэты.
+        // highestLevel — самый высокий кот, присутствующий на текущем поле.
+        function refreshEvoStripLabels(highestLevel) {
+            try {
+                const strip = document.getElementById('evo-strip');
+                if (!strip) return;
+                const icons = strip.querySelectorAll('.evo-icon');
+                let top = Number.isInteger(highestLevel) ? highestLevel : -1;
+                icons.forEach(icon => {
+                    const lvl = parseInt(icon.getAttribute('data-level'), 10);
+                    const unlocked = isDiscovered(lvl);
+                    icon.classList.toggle('locked', !unlocked);
+                    icon.classList.toggle('highest', lvl === top && top >= 0);
+                });
+            } catch (e) {}
+        }
+
+        // Самый высокий кот, реально присутствующий на поле (для подсветки в полосе)
+        function getHighestCatOnField() {
+            let best = -1;
+            try {
+                if (!engine || !engine.world) return best;
+                const bodies = Composite.allBodies(engine.world);
+                for (let i = 0; i < bodies.length; i++) {
+                    const b = bodies[i];
+                    if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
+                    const lvl = parseInt(b.label);
+                    if (lvl > best) best = lvl;
+                }
+            } catch (e) {}
+            return best;
+        }
+
+        // ---------- Неблокирующий тост ----------
+        function showEvolutionToast(level, isMax) {
+            try {
+                const toast = document.getElementById('evo-toast');
+                const img = document.getElementById('evo-toast-img');
+                const textEl = document.getElementById('evo-toast-text');
+                if (!toast || !textEl) return;
+
+                const t = translations[currentLang] || translations.ru;
+                const data = CAT_LEVELS[level];
+                if (img && data) img.src = data.imgSrc;
+
+                if (isMax) {
+                    textEl.innerText = t.evo_max_evolution;
+                } else {
+                    // Название вида — это номер кота (cat1..cat11)
+                    const catNumber = level + 1;
+                    textEl.innerText = t.evo_new_cat.replace('{n}', catNumber);
+                }
+                toast.classList.toggle('max', !!isMax);
+                toast.style.display = 'flex';
+                // Принудительный reflow, чтобы transition сработал даже при быстром показе
+                void toast.offsetWidth;
+                toast.classList.add('show');
+
+                if (lastToastTimeoutId) clearTimeout(lastToastTimeoutId);
+                lastToastTimeoutId = setTimeout(() => {
+                    toast.classList.remove('show');
+                    lastToastHideTimeoutId = setTimeout(() => {
+                        toast.style.display = 'none';
+                        toast.classList.remove('max');
+                        lastToastHideTimeoutId = null;
+                    }, 260);
+                    lastToastTimeoutId = null;
+                }, isMax ? 3500 : 2500);
+            } catch (e) {}
+        }
+
+        function hideEvolutionToast() {
+            try {
+                if (lastToastTimeoutId) { clearTimeout(lastToastTimeoutId); lastToastTimeoutId = null; }
+                if (lastToastHideTimeoutId) { clearTimeout(lastToastHideTimeoutId); lastToastHideTimeoutId = null; }
+                const toast = document.getElementById('evo-toast');
+                if (toast) {
+                    toast.classList.remove('show', 'max');
+                    toast.style.display = 'none';
+                }
+            } catch (e) {}
+        }
+
+        // ---------- Сериализация / восстановление поля ----------
+        // Бессрочное сохранение: срок жизни сейва НЕ ограничиваем (партия восстанавливается
+        // и через час, и через день — важен только свежий ts при слиянии с облаком).
+        function roundTo(v, digits) {
+            const k = Math.pow(10, digits);
+            return Math.round(v * k) / k;
+        }
+
+        function serializeFieldState() {
+            if (!engine || !engine.world) return null;
+            const bodies = Composite.allBodies(engine.world);
+            const cats = [];
+            for (let i = 0; i < bodies.length; i++) {
+                const b = bodies[i];
+                if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
+                const lvl = parseInt(b.label);
+                if (lvl < 0 || lvl >= CAT_LEVELS.length) continue;
+                cats.push({
+                    l: lvl,
+                    x: roundTo(b.position.x, 1),
+                    y: roundTo(b.position.y, 1),
+                    a: roundTo(b.angle || 0, 2)
+                });
+            }
+            return {
+                v: FIELD_STATE_VERSION,
+                ts: Date.now(),
+                score: currentScore,
+                nextCat: nextCatLevel,
+                hasRevived: !!hasRevivedThisGame,
+                hasUsedBooster: !!hasUsedBoosterThisGame,
+                cats: cats
+            };
+        }
+
+        function saveFieldStateNow() {
+            // На Game Over / после очистки поле не сохраняем как «активную партию»
+            if (isGameOver) return;
+            const state = serializeFieldState();
+            if (!state || !state.cats || state.cats.length === 0) return;
+            try {
+                localStorage.setItem(FIELD_STATE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function scheduleFieldStateSave() {
+            if (isGameOver) return;
+            saveFieldStateNow();
+            scheduleCloudSave();
+        }
+
+        // Патч 3: тик автосейва из игрового цикла. Поле сохраняем не чаще раза в 3 сек,
+        // облако получает данные в рамках общего троттлинга savePlayerData (5-10 сек).
+        const FIELD_AUTOSAVE_INTERVAL = 3000;
+        let lastFieldAutosaveTime = 0;
+        let lastFieldSignature = '';
+
+        function buildFieldSignature(state) {
+            if (!state || !state.cats) return '';
+            let sig = state.score + '|' + state.nextCat + '|' + state.cats.length;
+            for (let i = 0; i < state.cats.length; i++) {
+                const c = state.cats[i];
+                sig += '|' + c.l + ',' + Math.round(c.x / 4) + ',' + Math.round(c.y / 4);
+            }
+            return sig;
+        }
+
+        function hasFieldStateChanged() {
+            const state = serializeFieldState();
+            if (!state) return false;
+            return buildFieldSignature(state) !== lastFieldSignature;
+        }
+
+        function tickFieldStateAutosave() {
+            if (isGameOver || isPaused) return;
+            const now = Date.now();
+            if (now - lastFieldAutosaveTime < FIELD_AUTOSAVE_INTERVAL) return;
+            lastFieldAutosaveTime = now;
+            const state = serializeFieldState();
+            if (!state || !state.cats || state.cats.length === 0) return;
+            const sig = buildFieldSignature(state);
+            if (sig === lastFieldSignature) return;
+            lastFieldSignature = sig;
+            try {
+                localStorage.setItem(FIELD_STATE_KEY, JSON.stringify(state));
+            } catch (e) {}
+            scheduleCloudSave();
+        }
+
+        function clearFieldState() {
+            try {
+                localStorage.removeItem(FIELD_STATE_KEY);
+            } catch (e) {}
+        }
+
+        // Валидация сейва поля: версия, непустой массив котов разумного размера,
+        // уровни 0..10 и координаты внутри границ стакана.
+        function isValidFieldState(st) {
+            if (!st || typeof st !== 'object') return false;
+            if (st.v !== FIELD_STATE_VERSION) return false;
+            if (!Array.isArray(st.cats)) return false;
+            if (st.cats.length < 1 || st.cats.length > 80) return false;
+            for (let i = 0; i < st.cats.length; i++) {
+                const c = st.cats[i];
+                if (!c || typeof c !== 'object') return false;
+                const lvl = c.l;
+                if (!Number.isInteger(lvl) || lvl < 0 || lvl >= CAT_LEVELS.length) return false;
+                const x = Number(c.x), y = Number(c.y);
+                if (!isFinite(x) || !isFinite(y)) return false;
+                if (x < -20 || x > GAME_WIDTH + 20) return false;
+                if (y < -300 || y > GAME_HEIGHT + 40) return false;
+                if (c.a !== undefined && !isFinite(Number(c.a))) return false;
+                if (typeof st.score !== 'number' || !isFinite(st.score) || st.score < 0) return false;
+            }
+            return true;
+        }
+
+        function parseFieldState(raw) {
+            if (!raw) return null;
+            try {
+                const st = (typeof raw === 'string') ? JSON.parse(raw) : raw;
+                return isValidFieldState(st) ? st : null;
+            } catch (e) { return null; }
+        }
+
+        // Восстанавливает котов и счёт из валидного сейва.
+        // Возвращает true, если партия реально восстановлена.
+        function restoreFieldState(st) {
+            if (!isValidFieldState(st) || !engine || !engine.world) return false;
+
+            // Удаляем всё, что могло остаться на поле (стартовый dropper и т.п.)
+            if (activeDropper) {
+                Composite.remove(engine.world, activeDropper);
+                activeDropper = null;
+            }
+            const existing = Composite.allBodies(engine.world).filter(b => !b.isStatic);
+            if (existing.length) Composite.remove(engine.world, existing);
+
+            const now = Date.now();
+            for (let i = 0; i < st.cats.length; i++) {
+                const c = st.cats[i];
+                const body = createCatBody(c.x, c.y, c.l, false, Number(c.a) || 0);
+                // Восстановленные тела уже «осели»: hasCollided = true + короткая фора,
+                // чтобы оседание после загрузки не вызвало ложный Game Over.
+                body.hasCollided = true;
+                body.createdAt = now + 1500;
+                Composite.add(engine.world, body);
+            }
+
+            currentScore = st.score;
+            if (Number.isInteger(st.nextCat) && st.nextCat >= 0 && st.nextCat < CAT_LEVELS.length) {
+                nextCatLevel = st.nextCat;
+            }
+            hasRevivedThisGame = !!st.hasRevived;
+            hasUsedBoosterThisGame = !!st.hasUsedBooster;
+            isWarningActive = false;
+            warningStartTime = 0;
+
+            const scoreVal = document.getElementById('score-val');
+            if (scoreVal) scoreVal.innerText = currentScore;
+            const imgEl = document.getElementById('next-item-img');
+            if (imgEl) imgEl.src = CAT_LEVELS[nextCatLevel].imgSrc;
+
+            // Состояние кнопки бустера
+            applyBoosterButtonState();
+
+            // Обновляем полосу эволюции (в т.ч. отмечаем базовые открытые уровни без тоста)
+            for (let i = 0; i < st.cats.length; i++) {
+                const lvl = st.cats[i].l;
+                if (!isDiscovered(lvl) && lvl <= 3) {
+                    discoveredCats.push(lvl);
+                }
+            }
+            discoveredCats.sort((x, y) => x - y);
+            writeLocalDiscovered();
+            refreshEvoStripLabels(getHighestCatOnField());
+
+            canDrop = true;
+            isSpawnDelayed = false;
+
+            // Патч 3: после восстановления поля обязательно выдаём игроку нового кота,
+            // иначе стакан восстановлен, а бросить нечего (nextCatLevel уже из сейва).
+            spawnDropper();
+            return true;
+        }
+
+        // Логический размер оверлей-канваса бустера (он шире стакана на 18px с каждой стороны)
+        const OVERLAY_LOGICAL_W = 406;
+        const OVERLAY_LOGICAL_H = 736;
+
+        // Пытается восстановить партию из localStorage. Возвращает true, если получилось.
+        function tryRestoreFieldStateFromLocal() {
+            const st = readLocalFieldState();
+            if (!st) return false;
+            const ok = restoreFieldState(st);
+            if (ok) {
+                bestAtGameStart = bestScore;
+                isNewRecordThisGame = currentScore > 0 && bestScore > 0 && currentScore > bestAtGameStart;
+            }
+            return ok;
+        }
+
+        function readLocalFieldState() {
+            try {
+                return parseFieldState(localStorage.getItem(FIELD_STATE_KEY));
+            } catch (e) { return null; }
+        }
+
+        function applyBoosterButtonState() {
+            try {
+                const badge = document.getElementById('booster-badge-count');
+                const boosterBtn = document.getElementById('btn-undo-booster');
+                if (hasUsedBoosterThisGame) {
+                    if (badge) {
+                        badge.innerText = '0/1';
+                        badge.classList.add('used');
+                    }
+                    if (boosterBtn) boosterBtn.classList.add('disabled');
+                } else {
+                    if (badge) {
+                        badge.innerText = '1/1';
+                        badge.classList.remove('used');
+                    }
+                    if (boosterBtn) boosterBtn.classList.remove('disabled');
+                }
+            } catch (e) {}
+        }
         // Флаг isGameplayActive защищает от двойного start/stop (focus + visibilitychange и т.п.)
         function notifyGameplayStart() {
             if (isGameplayActive) return;
@@ -1024,6 +1593,8 @@
                 pauseAudioContext();
                 notifyGameplayStop();
                 flushScoreToLeaderboard();
+                // Патч 3: поле сохраняем только в живой партии — на Game Over оно уже очищено
+                if (!isGameOver) saveFieldStateNow();
                 flushPlayerData(true);
             } else {
                 resumeGameplayIfAllowed();
@@ -1033,6 +1604,7 @@
         // pagehide — последний надёжный шанс дослать рекорд (iOS Safari не всегда даёт visibilitychange)
         window.addEventListener('pagehide', () => {
             flushScoreToLeaderboard();
+            if (!isGameOver) saveFieldStateNow();
             flushPlayerData(true);
         });
 
@@ -1257,13 +1829,25 @@
             });
         }
 
-        // Логическая высота сцены: HUD (≈130) + стакан (700+18) + запас.
-        // На узких экранах HUD компактнее, поэтому логическая высота меньше (≈870).
+        // Патч 3: логическая высота сцены учитывает тонкую полосу эволюции под стаканом.
+        // Состав: HUD (86 на узких / 90 на широких) + отступ HUD 25 + стакан 736 + полоса 46/52 + padding 20.
+        // Узкие (<=420): 915 → с запасом под 360×640; широкие: 1000 (проверено на 1920×1080).
         function getSceneLogicalSize() {
             const narrow = window.innerWidth <= 420;
             return narrow
-                ? { width: 430, height: 870 }
+                ? { width: 430, height: 915 }
                 : { width: 450, height: 1000 };
+        }
+
+        // Патч 3: backing-store оверлея «Метёлки» синхронизируется с APP_DPR
+        // (тем же, что посчитал computeAppDpr(scale)), иначе на DPR 3 свечение уезжает от котов.
+        function syncOverlayCanvasDpr() {
+            const overlay = document.getElementById('target-overlay-canvas');
+            if (!overlay) return;
+            const needW = Math.round(OVERLAY_LOGICAL_W * APP_DPR);
+            const needH = Math.round(OVERLAY_LOGICAL_H * APP_DPR);
+            if (overlay.width !== needW) overlay.width = needW;
+            if (overlay.height !== needH) overlay.height = needH;
         }
 
         function resizeApp() {
@@ -1286,6 +1870,8 @@
                     Render.setPixelRatio(render, APP_DPR);
                 }
             }
+            // Оверлей бустера всегда держим в одном DPR с основным канвасом
+            syncOverlayCanvasDpr();
         }
 
         function init() {
@@ -1298,8 +1884,13 @@
                 isInputSetup = true;
             }
 
-            rollNextCat();
-            spawnDropper(); 
+            // Патч 3: восстановление партии из localStorage (облако сольётся позже в initPlayer)
+            const restored = tryRestoreFieldStateFromLocal();
+            if (!restored) {
+                rollNextCat();
+                spawnDropper();
+            }
+            refreshEvoStripLabels(getHighestCatOnField());
         }
 
         // Патч 2: управление циклом отрисовки Matter.Render.
@@ -1426,6 +2017,8 @@
                     }
 
                     updateGameLogic();
+                    // Патч 3: троттлинг записи сейва поля (localStorage + облако раз в 5-10 сек)
+                    tickFieldStateAutosave();
                 }
                 lastTime = currentTime;
             }
@@ -1541,6 +2134,9 @@
                 
                 activeDropper.createdAt = Date.now();
                 activeDropper = null;
+                // Патч 3: игрок начал партию — облачный сейв поля больше не имеет права
+                // перезаписывать живой стакан (см. initPlayer).
+                hasPlayerActedThisSession = true;
                 
                 if (dropTimeoutId) clearTimeout(dropTimeoutId);
                 dropTimeoutId = setTimeout(() => {
@@ -1575,6 +2171,11 @@
 
             const imgEl = document.getElementById('next-item-img');
             if (imgEl) imgEl.src = CAT_LEVELS[nextCatLevel].imgSrc;
+
+            // Патч 3: базовые уровни 0..3 открываются молча, как только выпадают игроку
+            if (nextCatLevel >= 0 && nextCatLevel <= 3) {
+                markCatDiscovered(nextCatLevel, { silent: true });
+            }
         }
 
         function spawnDropper() {
@@ -1585,9 +2186,14 @@
             }
 
             const data = CAT_LEVELS[nextCatLevel];
+            const droppingLevel = nextCatLevel;
             let spawnX = Math.max(data.radius + 2, Math.min(lastInputX, GAME_WIDTH - data.radius - 2));
             activeDropper = createCatBody(spawnX, spawnY, nextCatLevel, true, 0);
             Composite.add(engine.world, activeDropper);
+            // Патч 3: кот, который сейчас в руках у игрока, тоже открывает свой уровень (0..3 — молча)
+            if (droppingLevel >= 0 && droppingLevel <= 3) {
+                markCatDiscovered(droppingLevel, { silent: true });
+            }
             rollNextCat();
         }
 
@@ -1670,6 +2276,8 @@
                                 Matter.Body.setAngularVelocity(newCat, mergeAngularVelocity);
                             }
                             Composite.add(engine.world, newCat);
+                            // Патч 3: фиксируем открытие нового вида (тост + полоса эволюции)
+                            markCatDiscovered(newLevel);
 
                             updateScore(gainedPoints);
                             createMergeExplosion(midX, midY, newLevel === CAT_LEVELS.length - 1);
@@ -1733,6 +2341,10 @@
                 bestScore = currentScore;
                 const bestEl = document.getElementById('best-val');
                 if (bestEl) bestEl.innerText = bestScore;
+                // Патч 3: партия побила рекорд начала партии (даже если стартовый рекорд был 0)
+                if (currentScore > bestAtGameStart) {
+                    isNewRecordThisGame = true;
+                }
                 writeLocalPlayerData();
                 scheduleCloudSave();
             }
@@ -1815,12 +2427,24 @@
             isGameOver = true;
             notifyGameplayStop();
             syncRenderLoopToGameState();
+            // Патч 3: партия проиграна — сохранённое поле убираем, чтобы игрок
+            // не застревал в вечном проигрыше при следующей перезагрузке.
+            clearFieldState();
+            hideEvolutionToast();
             const warningEl = document.getElementById('warning-screen');
             if (warningEl) warningEl.style.display = 'none';
             playSound('gameover'); 
             
             const finalScoreEl = document.getElementById('final-score');
             if (finalScoreEl) finalScoreEl.innerText = currentScore;
+
+            // Патч 3: строка лучшего рекорда и бейдж «Новый рекорд!»
+            const goBestEl = document.getElementById('gameover-best');
+            if (goBestEl) goBestEl.innerText = bestScore;
+            const newRecordBadge = document.getElementById('new-record-badge');
+            if (newRecordBadge) {
+                newRecordBadge.style.display = isNewRecordThisGame ? 'block' : 'none';
+            }
             
             const btnSave = document.getElementById('btn-save-gameover');
             if (btnSave) {
@@ -1956,6 +2580,11 @@
                     canDrop = true;
                 }
             }, 300);
+
+            // Патч 3: спасённое поле сразу фиксируем локально и ставим в очередь облака,
+            // чтобы закрытие вкладки сразу после спасения не потеряло партию.
+            saveFieldStateNow();
+            scheduleCloudSave();
         }
 
         function openBoosterModal(event) {
@@ -2525,6 +3154,13 @@
             hasRevivedThisGame = false;
             hasUsedBoosterThisGame = false;
             isTargetModeActive = false;
+
+            // Патч 3: новая партия — сбрасываем сейв поля, рекорд партии и флаг первого броска
+            clearFieldState();
+            isNewRecordThisGame = false;
+            bestAtGameStart = bestScore;
+            hasPlayerActedThisSession = false;
+            hideEvolutionToast();
             
             document.getElementById('target-mode-banner').style.display = 'none';
             document.getElementById('booster-modal').style.display = 'none';
@@ -2590,6 +3226,7 @@
             setupPhysicsWorld();
             rollNextCat();
             spawnDropper();
+            refreshEvoStripLabels(getHighestCatOnField());
             notifyGameplayStart();
         }
 
@@ -2692,13 +3329,23 @@
                     } catch (uidErr) {
                         currentPlayerUniqueID = ysdkPlayer.uniqueID || null;
                     }
-                    const data = await ysdkPlayer.getData(['bestScore', 'isMuted']);
+                    const data = await ysdkPlayer.getData(['bestScore', 'isMuted', 'discoveredCats', 'fieldState']);
                     if (data) {
+                        // Патч 3: рекорд — максимум из локального и облачного
                         if (data.bestScore && typeof data.bestScore === 'number') {
-                            bestScore = data.bestScore;
+                            bestScore = Math.max(bestScore || 0, data.bestScore);
                         }
                         if (typeof data.isMuted === 'boolean') {
                             isMuted = data.isMuted;
+                        }
+                        // Патч 3: коллекция видов — объединение локальной и облачной
+                        if (data.discoveredCats) {
+                            discoveredCats = mergeDiscovered(discoveredCats, data.discoveredCats);
+                            writeLocalDiscovered();
+                        }
+                        // Патч 3: облачное поле запоминаем до финального решения (ниже — с защитой от гонки)
+                        if (data.fieldState) {
+                            pendingCloudFieldState = parseFieldState(data.fieldState);
                         }
                     }
                 } catch (e) {
@@ -2717,6 +3364,33 @@
                     isMuted = localStorage.getItem('cats_is_muted') === 'true';
                 } catch(e) {}
             }
+
+            // Патч 3: локальная коллекция видов подтягивается ДО слияния с облаком.
+            // STARTER_DISCOVERED (уровни 0..3) всегда считаются открытыми.
+            discoveredCats = mergeDiscovered(readLocalDiscovered(), STARTER_DISCOVERED);
+            writeLocalDiscovered();
+
+            // Патч 3: слияние облачного поля с локальным.
+            // Облачный сейв принимаем ТОЛЬКО если он валиден, строго новее локального,
+            // игра не в Game Over и игрок ещё не сделал ни одного броска в этой сессии.
+            if (pendingCloudFieldState) {
+                const cloudState = pendingCloudFieldState;
+                pendingCloudFieldState = null;
+                if (isValidFieldState(cloudState)) {
+                    const localState = readLocalFieldState();
+                    const cloudIsNewer = !localState || (Number(cloudState.ts) || 0) > (Number(localState.ts) || 0);
+                    if (cloudIsNewer && !isGameOver && !hasPlayerActedThisSession) {
+                        if (restoreFieldState(cloudState)) {
+                            bestAtGameStart = bestScore;
+                            isNewRecordThisGame = false;
+                            lastFieldSignature = buildFieldSignature(cloudState);
+                            saveFieldStateNow();
+                        }
+                    }
+                }
+            }
+
+            refreshEvoStripLabels(getHighestCatOnField());
 
             const bestEl = document.getElementById('best-val');
             if (bestEl) bestEl.innerText = bestScore;
@@ -2752,9 +3426,20 @@
             const now = Date.now();
             playerDataDirty = false;
             lastCloudSaveTime = now;
+
+            // Патч 3: в облако уходит и поле, и коллекция видов.
+            // На Game Over поле заведомо мёртвое — отправляем null, чтобы не воскресить его на другом устройстве.
+            let fieldForCloud = null;
+            if (!isGameOver) {
+                const st = serializeFieldState();
+                if (st && st.cats && st.cats.length > 0) fieldForCloud = st;
+            }
+
             ysdkPlayer.setData({
                 bestScore: bestScore,
-                isMuted: isMuted
+                isMuted: isMuted,
+                discoveredCats: discoveredCats.slice(),
+                fieldState: fieldForCloud
             }, true).catch(err => {
                 console.log('ysdkPlayer.setData error:', err);
             });
