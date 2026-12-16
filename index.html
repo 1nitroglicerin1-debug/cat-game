@@ -13,8 +13,9 @@
         }
     </script>
     
-    <!-- Yandex Games SDK -->
-    <script src="https://yandex.ru/games/sdk/v2"></script>
+    <!-- Yandex Games SDK: неблокирующая загрузка (в ZIP-билде площадка отдаёт /sdk.js).
+         onerror — безопасный офлайн-фолбэк при локальном запуске вне площадки Яндекса -->
+    <script src="/sdk.js" id="ysdk-script" async onerror="window.sdkScriptFailed = true"></script>
     
     <style>
         * {
@@ -774,22 +775,61 @@
         let ysdk = null;
         let ysdkLeaderboard = null;
         let ysdkPlayer = null;
+        let currentPlayerUniqueID = null;
         let bestScore = 0;
         let restartCount = 0;
+        let completedGames = 0;
+        let lastInterstitialTime = 0;
+        let lastScoreSentTime = 0;
+        let lastSentLeaderboardScore = 0;
         let isAudioSuspendedForAd = false;
         let hasRevivedThisGame = false;
         let isGameReadyReported = false;
+        let isGameplayActive = false;
+        let isFirstFrameRendered = false;
+        let areSoundsPreloaded = false;
 
-        // § 1.19.3 GameplayAPI - разметка геймплея
+        // § 1.19.3 GameplayAPI - разметка геймплея.
+        // Флаг isGameplayActive защищает от двойного start/stop (focus + visibilitychange и т.п.)
         function notifyGameplayStart() {
+            if (isGameplayActive) return;
+            // Без инициализированного SDK флаг не выставляем: иначе после прихода ysdk
+            // GameplayAPI.start() уже не вызовется (флаг «съест» первый старт).
             if (ysdk && ysdk.features && ysdk.features.GameplayAPI) {
                 try { ysdk.features.GameplayAPI.start(); } catch (e) {}
+                isGameplayActive = true;
             }
         }
 
         function notifyGameplayStop() {
+            if (!isGameplayActive) return;
             if (ysdk && ysdk.features && ysdk.features.GameplayAPI) {
                 try { ysdk.features.GameplayAPI.stop(); } catch (e) {}
+            }
+            isGameplayActive = false;
+        }
+
+        // Единая точка входа в рекламный брейк и выхода из него
+        function beginAdBreak() {
+            isAudioSuspendedForAd = true;
+            notifyGameplayStop();
+            if (audioCtx && audioCtx.state === 'running') {
+                audioCtx.suspend().catch(() => {});
+            }
+        }
+
+        function endAdBreak() {
+            isAudioSuspendedForAd = false;
+            if (!isMuted && audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+
+        // Возобновляем геймплей только если игрок реально в игре, а не в меню/на паузе/в Game Over
+        function resumeGameplayIfAllowed() {
+            if (!isPaused && !isGameOver && !isAudioSuspendedForAd && !document.hidden) {
+                resumeAudioContext();
+                notifyGameplayStart();
             }
         }
 
@@ -817,12 +857,17 @@
             if (document.hidden) {
                 pauseAudioContext();
                 notifyGameplayStop();
+                flushScoreToLeaderboard();
+                flushPlayerData(true);
             } else {
-                if (!isPaused && !isGameOver && !isAudioSuspendedForAd) {
-                    resumeAudioContext();
-                    notifyGameplayStart();
-                }
+                resumeGameplayIfAllowed();
             }
+        });
+
+        // pagehide — последний надёжный шанс дослать рекорд (iOS Safari не всегда даёт visibilitychange)
+        window.addEventListener('pagehide', () => {
+            flushScoreToLeaderboard();
+            flushPlayerData(true);
         });
 
         window.addEventListener('blur', () => {
@@ -831,10 +876,7 @@
         });
 
         window.addEventListener('focus', () => {
-            if (!isPaused && !isGameOver && !isAudioSuspendedForAd) {
-                resumeAudioContext();
-                notifyGameplayStart();
-            }
+            resumeGameplayIfAllowed();
         });
 
         const GAME_WIDTH = 370;
@@ -921,7 +963,10 @@
                     const arrayBuffer = await response.arrayBuffer();
                     audioBuffers[name] = await audioCtx.decodeAudioData(arrayBuffer);
                 } catch (error) {
-                    console.log(`[Audio ${name}]: failed to load via network`);
+                    // Чистим кэш промиса — иначе на iOS Safari (decodeAudioData в suspended-контексте)
+                    // промис может зависнуть навсегда и звук умрёт до конца сессии.
+                    delete audioLoading[name];
+                    console.log(`[Audio ${name}]: не удалось загрузить/декодировать файл, ретрай разрешён`);
                 }
             })();
             return audioLoading[name];
@@ -929,19 +974,34 @@
 
         // Фоновая предзагрузка всех звуков. Вызывается ПОСЛЕ LoadingAPI.ready() и НЕ блокирует старт игры.
         function preloadAudio() {
-            return Promise.all(Object.keys(audioPaths).map(loadAudio));
+            if (areSoundsPreloaded) return Promise.resolve();
+            areSoundsPreloaded = true;
+            return Promise.all(Object.keys(audioPaths).map(name => loadAudio(name)));
         }
 
         // Подгрузка звука по требованию (первое действие игрока / первое использование звука)
         function ensureAudio(name) {
-            if (audioBuffers[name] || audioLoading[name]) return;
-            loadAudio(name);
+            if (audioBuffers[name]) return Promise.resolve();
+            if (audioLoading[name]) return audioLoading[name];
+            return loadAudio(name);
+        }
+
+        // Основные звуки (drop/merge) грузим первыми и сразу после первого касания
+        function preloadCoreAudioFirst() {
+            if (areSoundsPreloaded) return;
+            areSoundsPreloaded = true;
+            loadAudio('drop');
+            loadAudio('merge');
+            loadAudio('gameover');
+            loadAudio('victory');
         }
 
         function unlockAudio() {
             if (audioCtx && audioCtx.state === 'suspended' && !isAudioSuspendedForAd) {
-                audioCtx.resume();
+                audioCtx.resume().catch(() => {});
             }
+            // Первое касание — и сразу грузим короткие звуки, не дожидаясь requestIdleCallback
+            preloadCoreAudioFirst();
         }
 
         document.addEventListener('pointerdown', unlockAudio, { passive: true });
@@ -949,16 +1009,39 @@
         document.addEventListener('mousedown', unlockAudio, { passive: true });
 
         function playSound(name, volumeMultiplier = 1.0, playbackRate = 1.0) {
-            if (isMuted || !audioCtx || isAudioSuspendedForAd) return;
-            // Буфер ещё не декодирован — запускаем ленивую подгрузку и пропускаем звук без ошибки
-            if (!audioBuffers[name]) { ensureAudio(name); return; }
+            if (isMuted || !audioCtx || isAudioSuspendedForAd || !audioPaths[name]) return;
+
+            // На iOS контекст часто остаётся suspended до первого касания — будим, не теряя звук
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+
+            const vol = Math.min(Math.max(volumeMultiplier, 0), 1.2);
+
+            // Буфер ещё не декодирован: запускаем загрузку и играем, когда она завершится
+            // (только для коротких «свежих» звуков, чтобы отложенный звук не дал странный «дождь» через секунду)
+            if (!audioBuffers[name]) {
+                const requestedAt = Date.now();
+                const pending = ensureAudio(name);
+                if (pending && typeof pending.then === 'function') {
+                    pending.then(() => {
+                        if (!audioBuffers[name]) return;
+                        if (Date.now() - requestedAt > 250) return;
+                        if (isMuted || isAudioSuspendedForAd) return;
+                        if (audioCtx.state === 'running') {
+                            playSound(name, vol, playbackRate);
+                        }
+                    });
+                }
+                return;
+            }
             try {
                 const source = audioCtx.createBufferSource();
                 source.buffer = audioBuffers[name];
                 source.playbackRate.value = playbackRate;
                 
                 const gainNode = audioCtx.createGain();
-                gainNode.gain.value = volumeMultiplier;
+                gainNode.gain.value = vol;
                 
                 source.connect(gainNode);
                 gainNode.connect(audioCtx.destination);
@@ -1216,7 +1299,7 @@
                 // Мягкий стартовый импульс
                 Matter.Body.setVelocity(activeDropper, { x: 0, y: 0.8 }); 
                 
-                playSound('drop', 2.0); 
+                playSound('drop', 1.0); 
                 
                 activeDropper.createdAt = Date.now();
                 activeDropper = null;
@@ -1388,12 +1471,16 @@
                 }, 150);
             }
 
-            // Обновление и сохранение рекорда (§ 1.9)
+            // Обновление рекорда (§ 1.9).
+            // Облачный setData НЕ вызываем на каждое начисление очков: savePlayerData() троттлит
+            // облако до 1 запроса в 5 секунд, а изменения принудительно сбрасывает flushPlayerData()
+            // на Game Over, перед рестартом, по visibilitychange и pagehide.
             if (currentScore > bestScore) {
                 bestScore = currentScore;
                 const bestEl = document.getElementById('best-val');
                 if (bestEl) bestEl.innerText = bestScore;
-                savePlayerData();
+                writeLocalPlayerData();
+                scheduleCloudSave();
             }
         }
 
@@ -1486,7 +1573,9 @@
             
             const gameOverEl = document.getElementById('game-over-screen');
             if (gameOverEl) gameOverEl.style.display = 'flex';
+            completedGames++;
             saveScoreToLeaderboard(currentScore);
+            flushPlayerData(true);
         }
 
         function useRewardedRescue(event) {
@@ -1501,170 +1590,30 @@
             if (!ysdk || !ysdk.adv) {
                 console.log("Реклама не поддерживается локально — спасаем игрока для теста");
                 applyRescue();
+                notifyGameplayStart();
                 return;
             }
 
+            notifyGameplayStop();
             ysdk.adv.showRewardedVideo({
                 callbacks: {
                     onOpen: () => {
-                        isAudioSuspendedForAd = true;
-                        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+                        beginAdBreak();
                         isPaused = true;
                     },
                     onRewarded: () => {
                         applyRescue();
                     },
                     onClose: () => {
-                        isAudioSuspendedForAd = false;
-                        if (!isMuted && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                        endAdBreak();
                         isPaused = false;
+                        resumeGameplayIfAllowed();
                     },
                     onError: (e) => {
                         console.log('Ошибка rewarded рекламы', e);
+                        endAdBreak();
                         isPaused = false;
-                        notifyGameplayStart();
-                    }
-                }
-            });
-        }
-
-        function applyRescue() {
-            hasRevivedThisGame = true;
-            isGameOver = false;
-            
-            const gameOverEl = document.getElementById('game-over-screen');
-            if (gameOverEl) gameOverEl.style.display = 'none';
-            
-            if (dropTimeoutId) {
-                clearTimeout(dropTimeoutId);
-                dropTimeoutId = null;
-            }
-
-            if (activeDropper) {
-                Composite.remove(engine.world, activeDropper);
-                activeDropper = null;
-            }
-
-            isWarningActive = false;
-            warningStartTime = 0;
-            const warningEl = document.getElementById('warning-screen');
-            if (warningEl) warningEl.style.display = 'none';
-
-            const bodies = Composite.allBodies(engine.world);
-            const bodiesToRemove = [];
-            const rescueClearY = gameOverLineY + 240;
-
-            for (let i = 0; i < bodies.length; i++) {
-                const body = bodies[i];
-                if (body.isStatic || isNaN(parseInt(body.label))) continue;
-                if (body.position.y < rescueClearY) {
-                    bodiesToRemove.push(body);
-                }
-            }
-
-            if (bodiesToRemove.length < 3) {
-                const nonStaticCats = bodies.filter(b => !b.isStatic && !isNaN(parseInt(b.label)));
-                nonStaticCats.sort((a, b) => a.position.y - b.position.y);
-                const toPick = nonStaticCats.slice(0, 3);
-                for (let b of toPick) {
-                    if (!bodiesToRemove.includes(b)) {
-                        bodiesToRemove.push(b);
-                    }
-                }
-            }
-            
-            for (let b of bodiesToRemove) {
-                createMergeExplosion(b.position.x, b.position.y, false);
-            }
-            Composite.remove(engine.world, bodiesToRemove);
-
-            const now = Date.now();
-            const remainingBodies = Composite.allBodies(engine.world);
-            for (let b of remainingBodies) {
-                if (!b.isStatic && !isNaN(parseInt(b.label))) {
-                    b.createdAt = now + 1500;
-                    Matter.Body.setVelocity(b, { x: 0, y: Math.max(b.velocity.y, 0.5) });
-                }
-            }
-
-            canDrop = false;
-            rollNextCat();
-            
-            setTimeout(() => {
-                if (!isGameOver && !isPaused) {
-                    spawnDropper();
-                    canDrop = true;
-                    notifyGameplayStart();
-                }
-            }, 300);
-        }
-
-        function openBoosterModal(event) {
-            if (event) event.stopPropagation();
-            if (isGameOver || isPaused || isTargetModeActive || hasUsedBoosterThisGame) return;
-
-            const bodies = Composite.allBodies(engine.world);
-            let hasEligibleCats = false;
-            for (let b of bodies) {
-                if (!b.isStatic && b !== activeDropper && !isNaN(parseInt(b.label))) {
-                    const lvl = parseInt(b.label);
-                    if (lvl >= 0 && lvl <= 3) {
-                        hasEligibleCats = true;
-                        break;
-                    }
-                }
-            }
-            
-            if (!hasEligibleCats) {
-                const t = translations[currentLang];
-                alertPromptBanner(t.target_empty);
-                return;
-            }
-
-            isPaused = true;
-            notifyGameplayStop();
-            document.getElementById('booster-modal').style.display = 'flex';
-        }
-
-        function closeBoosterModal(event) {
-            if (event) event.stopPropagation();
-            document.getElementById('booster-modal').style.display = 'none';
-            isPaused = false;
-            notifyGameplayStart();
-        }
-
-        function confirmBoosterAd(event) {
-            if (event) event.stopPropagation();
-            document.getElementById('booster-modal').style.display = 'none';
-
-            if (!ysdk || !ysdk.adv) {
-                console.log("Реклама не поддерживается локально — включаем выбор котика для теста");
-                markBoosterUsed();
-                isPaused = false;
-                enableTargetMode();
-                return;
-            }
-
-            ysdk.adv.showRewardedVideo({
-                callbacks: {
-                    onOpen: () => {
-                        isAudioSuspendedForAd = true;
-                        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
-                        isPaused = true;
-                    },
-                    onRewarded: () => {
-                        markBoosterUsed();
-                        enableTargetMode();
-                    },
-                    onClose: () => {
-                        isAudioSuspendedForAd = false;
-                        if (!isMuted && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-                        isPaused = false;
-                    },
-                    onError: (e) => {
-                        console.log('Ошибка rewarded рекламы бустера', e);
-                        isPaused = false;
-                        notifyGameplayStart();
+                        resumeGameplayIfAllowed();
                     }
                 }
             });
@@ -1770,6 +1719,7 @@
             }
 
             isPaused = true;
+            notifyGameplayStop();
             document.getElementById('booster-modal').style.display = 'flex';
         }
 
@@ -1777,6 +1727,7 @@
             if (event) event.stopPropagation();
             document.getElementById('booster-modal').style.display = 'none';
             isPaused = false;
+            notifyGameplayStart();
         }
 
         function confirmBoosterAd(event) {
@@ -1788,14 +1739,15 @@
                 markBoosterUsed();
                 isPaused = false;
                 enableTargetMode();
+                notifyGameplayStart();
                 return;
             }
 
+            notifyGameplayStop();
             ysdk.adv.showRewardedVideo({
                 callbacks: {
                     onOpen: () => {
-                        isAudioSuspendedForAd = true;
-                        if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+                        beginAdBreak();
                         isPaused = true;
                     },
                     onRewarded: () => {
@@ -1803,13 +1755,15 @@
                         enableTargetMode();
                     },
                     onClose: () => {
-                        isAudioSuspendedForAd = false;
-                        if (!isMuted && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                        endAdBreak();
                         isPaused = false;
+                        resumeGameplayIfAllowed();
                     },
                     onError: (e) => {
                         console.log('Ошибка rewarded рекламы бустера', e);
+                        endAdBreak();
                         isPaused = false;
+                        resumeGameplayIfAllowed();
                     }
                 }
             });
@@ -1908,7 +1862,7 @@
 
         function deleteTargetCat(catBody) {
             createMergeExplosion(catBody.position.x, catBody.position.y, true);
-            playSound('drop', 1.8, 1.5);
+            playSound('drop', 1.0, 1.5);
             Composite.remove(engine.world, catBody);
 
             isWarningActive = false;
@@ -2148,6 +2102,12 @@
                 drawMergeHalf(anim.x1, anim.y1, anim.angle1);
                 drawMergeHalf(anim.x2, anim.y2, anim.angle2);
             }
+
+            // Первый кадр со спрайтами реально отрисован — можно сообщать площадке Game Ready
+            if (!isFirstFrameRendered) {
+                isFirstFrameRendered = true;
+                triggerGameReady();
+            }
         }
 
         function createMergeExplosion(x, y, isMax = false) {
@@ -2227,26 +2187,46 @@
             const btn = document.getElementById('btn-sound');
             const t = translations[currentLang];
             if (btn) btn.innerText = isMuted ? t.sound_off : t.sound_on;
+            // При включении звука сразу будим AudioContext — иначе первые звуки после паузы потеряются
+            if (!isMuted && audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
             savePlayerData();
+        }
+
+        // Interstitial: не раньше 2-й завершённой партии и не чаще 1 раза в 90 секунд
+        // (даже если игрок сделал несколько быстрых рестартов подряд).
+        const INTERSTITIAL_MIN_INTERVAL = 90000;
+
+        function canShowInterstitial() {
+            if (!ysdk || !ysdk.adv) return false;
+            if (completedGames < 2) return false;
+            const now = Date.now();
+            if (lastInterstitialTime && (now - lastInterstitialTime) < INTERSTITIAL_MIN_INTERVAL) return false;
+            return true;
         }
 
         function resetGameWrapper(e) {
             restartCount++;
-            if (restartCount % 3 === 0 && ysdk && ysdk.adv) {
+            // Досылаем рекорд и накопленные сохранения ДО рестарта
+            flushScoreToLeaderboard();
+            flushPlayerData(true);
+
+            if (canShowInterstitial()) {
+                lastInterstitialTime = Date.now();
+                notifyGameplayStop();
                 ysdk.adv.showFullscreenAdv({
                     callbacks: {
                         onOpen: () => {
-                            isAudioSuspendedForAd = true;
-                            if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+                            beginAdBreak();
                             isPaused = true;
                         },
                         onClose: () => {
-                            isAudioSuspendedForAd = false;
-                            if (!isMuted && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                            endAdBreak();
                             executeReset(e);
                         },
                         onError: () => {
-                            isAudioSuspendedForAd = false;
+                            endAdBreak();
                             executeReset(e);
                         }
                     }
@@ -2331,10 +2311,47 @@
             notifyGameplayStart();
         }
 
+        // Ожидание глобального YaGames для неблокирующего <script src="/sdk.js" async>.
+        // Вне площадки Яндекса (локальный запуск) скрипт падает по onerror — возвращаем null
+        // без ошибок, и игра работает в офлайн-режиме (localStorage).
+        // Флаг выставляется inline-обработчиком onerror у <script src="/sdk.js">
+        window.sdkScriptFailed = window.sdkScriptFailed || false;
+        let sdkScriptFailed = false;
+
+        function isSdkScriptFailed() {
+            return !!(window.sdkScriptFailed || sdkScriptFailed);
+        }
+
+        function waitForYaGames(timeoutMs) {
+            return new Promise((resolve) => {
+                if (typeof YaGames !== 'undefined') {
+                    resolve(window.YaGames);
+                    return;
+                }
+                let done = false;
+                const finish = (val) => {
+                    if (done) return;
+                    done = true;
+                    clearInterval(pollId);
+                    clearTimeout(timeoutId);
+                    resolve(val);
+                };
+                const pollId = setInterval(() => {
+                    if (typeof YaGames !== 'undefined') finish(window.YaGames);
+                    else if (isSdkScriptFailed()) finish(null);
+                }, 50);
+                const timeoutId = setTimeout(() => {
+                    finish(typeof YaGames !== 'undefined' ? window.YaGames : null);
+                }, timeoutMs);
+            });
+        }
+
         async function initYandexSDK() {
-            if (typeof YaGames !== 'undefined') {
+            // Старт игры не блокируется: ждём SDK не дольше ~3.5 с
+            const yaGamesGlobal = await waitForYaGames(3500);
+            if (yaGamesGlobal) {
                 try {
-                    ysdk = await YaGames.init();
+                    ysdk = await yaGamesGlobal.init();
                     console.log('✓ Yandex Games SDK успешно инициализирован');
 
                     // § 2.14 Язык интерфейса
@@ -2380,6 +2397,15 @@
             if (ysdk) {
                 try {
                     ysdkPlayer = await ysdk.getPlayer({ scopes: false });
+                    // uniqueID нужен для подсветки своей строки в таблице лидеров
+                    try {
+                        const uid = (typeof ysdkPlayer.getUniqueID === 'function')
+                            ? await ysdkPlayer.getUniqueID()
+                            : (ysdkPlayer.uniqueID || null);
+                        currentPlayerUniqueID = uid || null;
+                    } catch (uidErr) {
+                        currentPlayerUniqueID = ysdkPlayer.uniqueID || null;
+                    }
                     const data = await ysdkPlayer.getData(['bestScore', 'isMuted']);
                     if (data) {
                         if (data.bestScore && typeof data.bestScore === 'number') {
@@ -2416,24 +2442,73 @@
             }
         }
 
-        function savePlayerData() {
+        // Троттлинг сохранений (§ 1.9): localStorage — сразу, облако — не чаще 1 раза в 5 секунд.
+        // Накопленные изменения принудительно сбрасываются через flushPlayerData() на Game Over,
+        // перед рестартом, по visibilitychange и pagehide.
+        const CLOUD_SAVE_INTERVAL = 5000;
+        let playerDataDirty = false;
+        let lastCloudSaveTime = 0;
+        let cloudSaveTimerId = null;
+
+        function writeLocalPlayerData() {
             try {
                 localStorage.setItem('cats_best_score', bestScore.toString());
                 localStorage.setItem('cats_is_muted', isMuted.toString());
             } catch(e) {}
+        }
 
-            if (ysdkPlayer) {
-                ysdkPlayer.setData({
-                    bestScore: bestScore,
-                    isMuted: isMuted
-                }, true).catch(err => {
-                    console.log('ysdkPlayer.setData error:', err);
-                });
+        function pushCloudPlayerData() {
+            if (cloudSaveTimerId) {
+                clearTimeout(cloudSaveTimerId);
+                cloudSaveTimerId = null;
+            }
+            if (!ysdkPlayer) return;
+            const now = Date.now();
+            playerDataDirty = false;
+            lastCloudSaveTime = now;
+            ysdkPlayer.setData({
+                bestScore: bestScore,
+                isMuted: isMuted
+            }, true).catch(err => {
+                console.log('ysdkPlayer.setData error:', err);
+            });
+        }
+
+        // Отложенная отправка в облако: не чаще 1 раза в 5 секунд (вызывается из updateScore)
+        function scheduleCloudSave() {
+            if (!ysdkPlayer) return;
+            const now = Date.now();
+            if (now - lastCloudSaveTime >= CLOUD_SAVE_INTERVAL) {
+                pushCloudPlayerData();
+            } else {
+                playerDataDirty = true;
+                if (!cloudSaveTimerId) {
+                    cloudSaveTimerId = setTimeout(() => {
+                        cloudSaveTimerId = null;
+                        if (playerDataDirty) pushCloudPlayerData();
+                    }, CLOUD_SAVE_INTERVAL - (now - lastCloudSaveTime));
+                }
             }
         }
 
+        function savePlayerData() {
+            writeLocalPlayerData();
+            scheduleCloudSave();
+        }
+
+        // Принудительный сброс накопившихся изменений (Game Over, рестарт, уход со страницы)
+        function flushPlayerData(force) {
+            writeLocalPlayerData();
+            if (!ysdkPlayer) return;
+            if (!playerDataDirty && !force) return;
+            pushCloudPlayerData();
+        }
+
+        // LoadingAPI.ready() — строго один раз и только когда: спрайты загружены (preloadImagesPromise),
+        // первый кадр реально отрисован (isFirstFrameRendered) и ysdk инициализирован.
         function triggerGameReady() {
             if (isGameReadyReported) return;
+            if (!isFirstFrameRendered) return;
             if (ysdk && ysdk.features && ysdk.features.LoadingAPI) {
                 try {
                     ysdk.features.LoadingAPI.ready();
@@ -2474,16 +2549,60 @@
             }
         }
 
-        function saveScoreToLeaderboard(score) {
+        // Запись рекорда — только методы SDK v2 (ysdk.leaderboards.setScore) или старый фолбэк (setLeaderboardScore).
+        // Лимит Яндекса: не чаще одного запроса в секунду, поэтому дополнительно троттлим по времени.
+        function isLegacyLeaderboard(lb) {
+            return lb && typeof lb.setScore !== 'function' && typeof lb.setLeaderboardScore === 'function';
+        }
+
+        // Новый объект ysdk.leaderboards (SDK v2): getEntries/setScore.
+        // Старый фолбэк getLeaderboards(): getLeaderboardEntries/setLeaderboardScore.
+        // Смешивать их нельзя — иначе старые методы вызываются на новом объекте.
+        function isModernLeaderboard(lb) {
+            return !!(lb && (typeof lb.getEntries === 'function' || typeof lb.setScore === 'function'));
+        }
+
+        async function saveScoreToLeaderboard(score) {
             if (!score || score <= 0) return;
+            if (score <= lastSentLeaderboardScore) return;
+            const now = Date.now();
+            if (now - lastScoreSentTime < 1000) return;
+
             try {
                 const lb = getLeaderboard();
                 if (!lb) return;
-                Promise.resolve(lb.setLeaderboardScore('topscores', score)).catch(err => {
-                    console.log('Ошибка записи рекорда', err);
-                });
-            } catch(err) {
+
+                if (isLegacyLeaderboard(lb)) {
+                    lastScoreSentTime = now;
+                    await lb.setLeaderboardScore('topscores', score);
+                    lastSentLeaderboardScore = score;
+                    return;
+                }
+
+                // Актуальное API v2: проверяем доступность (например, у неавторизованного игрока запись недоступна)
+                if (ysdk && typeof ysdk.isAvailableMethod === 'function') {
+                    let canSet = false;
+                    try {
+                        canSet = await ysdk.isAvailableMethod('leaderboards.setScore');
+                    } catch (e) {
+                        canSet = false;
+                    }
+                    if (!canSet) return;
+                }
+
+                if (typeof lb.setScore !== 'function') return;
+                lastScoreSentTime = now;
+                await lb.setScore('topscores', score);
+                lastSentLeaderboardScore = score;
+            } catch (err) {
                 console.log('Ошибка записи рекорда', err);
+            }
+        }
+
+        // Досылка рекорда перед рестартом и при уходе со страницы (visibilitychange / pagehide)
+        function flushScoreToLeaderboard() {
+            if (currentScore > lastSentLeaderboardScore) {
+                saveScoreToLeaderboard(currentScore);
             }
         }
 
@@ -2499,7 +2618,10 @@
                 const name = (entry.player && entry.player.publicName) || t.anonymous;
                 const score = entry.score;
                 const rank = entry.rank;
-                const isCurrent = entry.player && entry.player.uniqueID === res.userRank;
+                // Подсветка своей строки: по uniqueID (если игрок авторизован) ИЛИ по рангу из userRank.
+                // Раньше сравнивали строку uniqueID с числом userRank — подсветка не работала никогда.
+                const isCurrent = (!!currentPlayerUniqueID && !!entry.player && entry.player.uniqueID === currentPlayerUniqueID)
+                    || (typeof res.userRank === 'number' && res.userRank > 0 && entry.rank === res.userRank);
 
                 let rankClass = 'rank-normal';
                 if (rank <= 3) {
@@ -2527,9 +2649,14 @@
             listContainer.innerHTML = `<div style="padding: 10px; color: #7f8c8d;">${t.loading}</div>`;
 
             const lb = getLeaderboard();
-            if (lb && typeof lb.getLeaderboardEntries === 'function') {
+            const fetchEntries = (lb && typeof lb.getEntries === 'function')
+                ? () => lb.getEntries('topscores', { quantityTop: 10, includeUser: true })
+                : (lb && typeof lb.getLeaderboardEntries === 'function' && !isModernLeaderboard(lb))
+                    ? () => lb.getLeaderboardEntries('topscores', { quantityTop: 10, includeUser: true })
+                    : null;
+            if (fetchEntries) {
                 try {
-                    Promise.resolve(lb.getLeaderboardEntries('topscores', { quantityTop: 10, includeUser: true }))
+                    Promise.resolve(fetchEntries())
                         .then(res => renderLeaderboardEntries(res, listContainer))
                         .catch(err => {
                             console.log('Ошибка загрузки таблицы лидеров', err);
