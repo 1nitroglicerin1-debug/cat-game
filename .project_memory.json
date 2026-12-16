@@ -1,0 +1,6 @@
+[
+  {
+    "topic": "Оптимизация ассетов и старта (webp, SDK v2, ленивое аудио)",
+    "note": "Спрайты cat1..cat11 и bg/bg-mobile переведены в .webp (256/384/512 px, q82). Оригиналы PNG/JPG вынесены в C:\\Users\\Максим\\Desktop\\cat-game-backup-png (вне проекта). Отрисовка котов масштаб-независима: drawHeight = radius*2*renderScale, aspectRatio = img.width/img.height — поэтому уменьшение разрешения безопасно. Старт игры: DOMContentLoaded → bootstrapGame(): initYandexSDK + init() параллельно, triggerGameReady() сразу, затем повторный triggerGameReady() после SDK; аудио (в т.ч. victory.mp3 126 КБ) грузится лениво через requestIdleCallback → preloadAudio()/loadAudio(name)/ensureAudio(name). Лидерборды — Yandex Games SDK v2: ysdk.leaderboards (фолбэк на ysdk.getLeaderboards() только если свойства нет), все вызовы обёрнуты в try/catch и не блокируют LoadingAPI.ready()."
+  }
+]
