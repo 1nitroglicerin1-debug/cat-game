@@ -2370,62 +2370,95 @@
             return body;
         }
 
-        // ===== Патч 4: пружина «водяного шарика» для тел котов =====
+        // ===== Патч 4.1: пружина «водяного шарика» для тел котов =====
         // Настраиваемые константы осциллятора (жёсткость/демпфирование/порог)
-        const JIGGLE_STIFFNESS = 190;      // жёсткость пружины
-        const JIGGLE_DAMPING = 11.5;       // демпфирование (затухание)
+        const JIGGLE_STIFFNESS = 340;      // жёсткость пружины
+        const JIGGLE_DAMPING = 22;         // демпфирование (затухание)
         const JIGGLE_EPS = 0.001;          // порог обнуления микрозначений
         const JIGGLE_MIN_SPEED = 1.6;      // ниже этой скорости удара пружину не дёргаем
-        const JIGGLE_MAX = 0.22;           // ограничение амплитуды деформации
-        const WEIGHT_SQUISH_MAX = 0.085;   // максимальное приплющивание под весом (8.5%)
+        const JIGGLE_MAX = 0.11;           // ограничение амплитуды деформации
+        const WEIGHT_SQUISH_MAX = 0.045;   // максимальное приплющивание под весом (4.5%)
+        const JIGGLE_COOLDOWN_MS = 100;    // минимальный интервал между импульсами одному телу
+        const JIGGLE_VEL_MAX = 5.5;        // кап скорости пружины от удара
+        const JIGGLE_VEL_MERGE_MAX = 4.0;  // кап скорости пружины от волны слияния
 
         function isCatBody(b) {
             return !!b && !b.isStatic && b !== activeDropper && !isNaN(parseInt(b.label));
         }
 
-        // Импульс пружины от столкновения: нормаль контакта + относительная скорость
-        function applyCollisionJiggle(pairA, pairB) {
-            let cx = 0, cy = 0, relSpeed = 0;
-            // Нормаль: центры тел (устойчиво и без доступа к pair.collision)
-            const ax = pairA.position.x, ay = pairA.position.y;
-            const bx = pairB.position.x, by = pairB.position.y;
-            let nx = bx - ax, ny = by - ay;
+        // Импульс пружины от столкновения: точка контакта + относительная скорость.
+        // pair нужен для точной точки контакта (pair.collision.supports): у статических
+        // стен и пола body.position лежит далеко от поверхности.
+        function applyCollisionJiggle(bodyA, bodyB, pair) {
+            if (!bodyA || !bodyB) return;
+            const now = Date.now();
+
+            // Нормаль по центрам тел — нужна только для оценки относительной скорости удара
+            let nx = bodyB.position.x - bodyA.position.x;
+            let ny = bodyB.position.y - bodyA.position.y;
             const len = Math.sqrt(nx * nx + ny * ny) || 1;
             nx /= len; ny /= len;
 
-            const vax = pairA.velocity ? pairA.velocity.x : 0;
-            const vay = pairA.velocity ? pairA.velocity.y : 0;
-            const vbx = pairB.velocity ? pairB.velocity.x : 0;
-            const vby = pairB.velocity ? pairB.velocity.y : 0;
-            relSpeed = Math.abs((vbx - vax) * nx + (vby - vay) * ny);
+            const vax = bodyA.velocity ? bodyA.velocity.x : 0;
+            const vay = bodyA.velocity ? bodyA.velocity.y : 0;
+            const vbx = bodyB.velocity ? bodyB.velocity.x : 0;
+            const vby = bodyB.velocity ? bodyB.velocity.y : 0;
+            const relSpeed = Math.abs((vbx - vax) * nx + (vby - vay) * ny);
 
             if (relSpeed < JIGGLE_MIN_SPEED) return;
 
-            // Мягкая нормировка силы удара: даже слабый тычок даёт заметное «желе»
-            const strength = Math.min(1, relSpeed / 10);
-            const amp = 0.16 + 0.20 * strength;
+            // Точка контакта: среднее по точкам опоры; иначе — середина между центрами
+            let contactX = (bodyA.position.x + bodyB.position.x) * 0.5;
+            let contactY = (bodyA.position.y + bodyB.position.y) * 0.5;
+            const coll = pair && pair.collision;
+            const supports = coll && coll.supports;
+            if (supports && supports.length > 0) {
+                let sx = 0, sy = 0, cnt = 0;
+                for (let s = 0; s < supports.length; s++) {
+                    const sup = supports[s];
+                    if (sup && isFinite(sup.x) && isFinite(sup.y)) { sx += sup.x; sy += sup.y; cnt++; }
+                }
+                if (cnt > 0) {
+                    contactX = sx / cnt;
+                    contactY = sy / cnt;
+                }
+            }
 
-            const kick = (body, sign) => {
+            // Сила импульса пересчитана под новую жёсткость пружины (340):
+            // пружина плавно отрабатывает удар, а не влипает каждый раз в потолок JIGGLE_MAX
+            const strength = Math.min(1, Math.max(0, relSpeed / 10));
+            const targetAmp = 0.045 + 0.065 * strength;
+
+            const kick = (body) => {
                 if (!isCatBody(body)) return;
-                // Ось деформации совпадает с нормалью контакта (с учётом стороны тела)
-                const ang = Math.atan2(ny * sign, nx * sign);
-                body.jiggleAngle = ang;
-                // Импульс скорости пружины ограничен сверху
-                body.jiggleVel += amp * 34;
-                if (body.jiggleVel > 34) body.jiggleVel = 34;
-                if (body.jiggleVel < -34) body.jiggleVel = -34;
+                // Кулдаун: одному телу не чаще 100 мс (обновляем только на реальном ударе)
+                if (body._lastJiggleAt && (now - body._lastJiggleAt) < JIGGLE_COOLDOWN_MS) return;
+                body._lastJiggleAt = now;
+                // Ось деформации строго ОТ центра кота К точке контакта
+                const dx = contactX - body.position.x;
+                const dy = contactY - body.position.y;
+                if (Math.abs(dx) > 1e-4 || Math.abs(dy) > 1e-4) {
+                    body.jiggleAngle = Math.atan2(dy, dx);
+                } else {
+                    body.jiggleAngle = Math.atan2(-ny, -nx);
+                }
+                // Импульс скорости пружины под жёсткость 340, кап ±5.5
+                body.jiggleVel += targetAmp * 32;
+                if (body.jiggleVel > JIGGLE_VEL_MAX) body.jiggleVel = JIGGLE_VEL_MAX;
+                if (body.jiggleVel < -JIGGLE_VEL_MAX) body.jiggleVel = -JIGGLE_VEL_MAX;
             };
 
-            kick(pairA, 1);
-            kick(pairB, -1);
+            kick(bodyA);
+            kick(bodyB);
         }
 
         // Импульс слияния: «поп» новому коту + радиальная волна по соседям
         function applyMergeJiggle(newCat, midX, midY, newRadius) {
             if (isCatBody(newCat)) {
                 newCat.jiggle = 0;
-                newCat.jiggleVel = 24;          // выразительный упругий «поп»
+                newCat.jiggleVel = 3.2;          // упругий «поп» под жёсткость 340
                 newCat.jiggleAngle = -Math.PI / 2; // вертикальное сжатие-растяжение
+                newCat._lastJiggleAt = Date.now();
             }
             const bodies = Composite.allBodies(engine.world);
             const maxDist = newRadius * 2.5;
@@ -2439,8 +2472,9 @@
                 const falloff = 1 - (d / maxDist); // 1 у центра, 0 на границе
                 const nx = dx / d, ny = dy / d;
                 b.jiggleAngle = Math.atan2(ny, nx);
-                b.jiggleVel += (6 + 12 * falloff);
-                if (b.jiggleVel > 22) b.jiggleVel = 22;
+                b.jiggleVel += (1.0 + 1.4 * falloff);
+                if (b.jiggleVel > JIGGLE_VEL_MERGE_MAX) b.jiggleVel = JIGGLE_VEL_MERGE_MAX;
+                if (b.jiggleVel < -JIGGLE_VEL_MERGE_MAX) b.jiggleVel = -JIGGLE_VEL_MERGE_MAX;
             }
         }
 
@@ -2460,7 +2494,7 @@
                     if (!bodyB.isStatic) bodyB.hasCollided = true;
 
                     // Патч 4: передаём импульс удара в визуальную пружину (по нормали контакта)
-                    applyCollisionJiggle(bodyA, bodyB);
+                    applyCollisionJiggle(bodyA, bodyB, pairs[i]);
 
                     if (bodyA.isStatic || bodyB.isStatic) continue;
                     
@@ -2698,12 +2732,14 @@
                         const dx = other.position.x - body.position.x;
                         const dy = other.position.y - body.position.y;
                         const dist = Math.sqrt(dx * dx + dy * dy);
-                        // сосед вплотную и центр соседа выше (dy < 0 — экранная ось Y вниз)
-                        if (dist < (rA + rB + 6) && dy < 0) { pressed = true; break; }
+                        // сосед вплотную и лежит СВЕРХУ (верхний конус dy < -dist*0.55; экранная ось Y вниз)
+                        if (dist < (rA + rB + 6) && dy < -dist * 0.55) { pressed = true; break; }
                     }
                     const target = pressed ? WEIGHT_SQUISH_MAX : 0;
-                    // Плавное подмешивание (инерция 0.12 за шаг)
-                    body.weightSquish += (target - body.weightSquish) * 0.12;
+                    // Патч 4.1: асимметричное сглаживание — сжатие мягкое (0.16),
+                    // возврат к нулю быстрый (0.35, полное восстановление ~0.15-0.2 сек)
+                    const wsK = (target > body.weightSquish) ? 0.16 : 0.35;
+                    body.weightSquish += (target - body.weightSquish) * wsK;
                     if (body.weightSquish < 0.0005) body.weightSquish = 0;
                     if (body.weightSquish > WEIGHT_SQUISH_MAX) body.weightSquish = WEIGHT_SQUISH_MAX;
                 }
@@ -3426,35 +3462,33 @@
                         ctx.save();
                         ctx.translate(body.position.x, body.position.y);
 
-                        // ===== Патч 4: желеобразная деформация с сохранением площади =====
-                        let d = 0;          // итоговая деформация вдоль оси jiggleAngle
-                        let jiggleAngle = 0;
+                        // ===== Патч 4.1: два независимых слоя желе-деформации =====
+                        // 1) weightSquish (приплющивание под весом), 2) пружина jiggle вдоль оси контакта.
+                        // Сжатие привязано к точке контакта — спрайт не отлипает от пола/стен/соседей.
                         let bodyAngle = body.isStatic ? 0 : body.angle;
-
+                        let jg = 0, jgAngle = 0;
                         if (!body.isStatic && isFinite(body.jiggle)) {
-                            d = body.jiggle;
-                            jiggleAngle = isFinite(body.jiggleAngle) ? body.jiggleAngle : 0;
+                            jg = body.jiggle;
+                            jgAngle = isFinite(body.jiggleAngle) ? body.jiggleAngle : 0;
                         }
-                        // Приплющивание под весом — вертикальное сжатие (ось Y)
-                        if (body.weightSquish && isFinite(body.weightSquish) && body.weightSquish > 0) {
-                            // складываем: вертикальное сжатие добавляем как деформацию по оси 90°
-                            if (Math.abs(d) < 1e-6) {
-                                jiggleAngle = Math.PI / 2;
-                                d = body.weightSquish;
-                            } else {
-                                d += body.weightSquish;
-                                jiggleAngle = body.jiggleAngle;
-                            }
+                        const ws = (!body.isStatic && isFinite(body.weightSquish) && body.weightSquish > 0.0005)
+                            ? body.weightSquish : 0;
+
+                        // Слой 1: сдвиг спрайта ВНИЗ по миру и приплющивание по вертикали
+                        if (ws > 0.0005) {
+                            ctx.translate(0, data.radius * ws * 0.85);
+                            ctx.scale(1 + ws * 1.35, 1 - ws);
                         }
 
-                        let scaleAlong = 1, scalePerp = 1;
-                        if (Math.abs(d) > 0.0005) {
-                            scaleAlong = Math.min(1.24, Math.max(0.80, 1 - d));
-                            scalePerp = Math.min(1.24, Math.max(0.80, 1 / scaleAlong));
-                            ctx.rotate(jiggleAngle);
+                        // Слой 2: пружина вдоль оси контакта; низ всегда >= 0.91, верх <= 1.16
+                        if (Math.abs(jg) > 0.0005) {
+                            const scaleAlong = Math.min(1.14, Math.max(0.91, 1 - jg * 0.75));
+                            const scalePerp = Math.min(1.16, Math.max(0.92, 1 + jg * 1.15));
+                            const contactOffset = (scaleAlong < 1) ? data.radius * (1 - scaleAlong) * 0.85 : 0;
+                            ctx.rotate(jgAngle);
+                            if (contactOffset > 0) ctx.translate(contactOffset, 0);
                             ctx.scale(scaleAlong, scalePerp);
-                            // ВАЖНО: канвасные оси не flip — отрисовка идёт без смещения от центра
-                            ctx.rotate(bodyAngle - jiggleAngle);
+                            ctx.rotate(bodyAngle - jgAngle);
                         } else {
                             ctx.rotate(bodyAngle);
                         }
