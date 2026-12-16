@@ -63,8 +63,7 @@
             justify-content: center;
             transform-origin: center center;
             will-change: transform;
-            /* Логический размер сцены: от него считается appScale в resizeApp() */
-            box-sizing: content-box;
+            overflow: hidden;
         }
 
         #top-panel {
@@ -587,14 +586,21 @@
                 height: 42px;
             }
 
+            /* Крупнее 44 логических px: после scale(~0.73) на 360x640 это >=44 CSS px */
             .btn-ctrl {
-                width: 46px;
-                height: 46px;
+                width: 64px;
+                height: 64px;
             }
 
             .center-controls {
                 gap: 6px;
-                margin-top: 14px;
+                margin-top: 10px;
+            }
+
+            /* Компактный SVG, чтобы иконка не распирала кнопку */
+            .btn-ctrl svg {
+                width: 26px;
+                height: 26px;
             }
         }
 
@@ -2630,16 +2636,19 @@
                     ysdk = await yaGamesGlobal.init();
                     console.log('✓ Yandex Games SDK успешно инициализирован');
 
-                    // § 2.14 Язык интерфейса
+                    // § 2.14 Язык интерфейса.
+                    // Патч 2: ?lang= из URL имеет приоритет и НЕ перезатирается языком площадки.
+                    let urlLangForced = false;
                     try {
-                        const userLang = ysdk.environment.i18n.lang;
-                        if (userLang === 'ru' || userLang === 'be' || userLang === 'uk' || userLang === 'kk') {
-                            setLanguage('ru');
-                        } else {
+                        const ql = new URLSearchParams(window.location.search).get('lang');
+                        urlLangForced = !!ql;
+                    } catch (e) {}
+                    if (!urlLangForced) {
+                        try {
+                            setLanguage(detectInitialLanguage());
+                        } catch(e) {
                             setLanguage('en');
                         }
-                    } catch(e) {
-                        setLanguage('ru');
                     }
 
                     // Таблица лидеров — Yandex Games SDK v2: ysdk.leaderboards (ysdk.getLeaderboards() устарел)
@@ -2659,11 +2668,12 @@
                     initPlayer().catch(() => {});
                 } catch (err) {
                     console.error('Ошибка инициализации YaGames SDK:', err);
-                    setLanguage('ru');
+                    setLanguage(detectInitialLanguage());
                     initPlayer().catch(() => {});
                 }
             } else {
-                setLanguage('ru');
+                // Вне площадки: сохраняем язык из ?lang= либо 'ru' по умолчанию
+                setLanguage(detectInitialLanguage());
                 initPlayer().catch(() => {});
             }
         }
