@@ -114,8 +114,14 @@
             flex: 1 1 auto;
             min-width: 106px;
             padding: 6px 8px;
+            /* Патч 4.7.1: шрифт карточки счёта жёстко приравнен к «СЛЕД.» и #evo-toast —
+               тот же стек, normal-начертание (никакого синтетического курсива на Android),
+               валидный вес 700 вместо нестандартного 800. */
+            font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', Arial, sans-serif;
+            font-style: normal;
+            font-synthesis: none;
             font-size: 16px;
-            font-weight: 800;
+            font-weight: 700;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -128,7 +134,12 @@
             white-space: nowrap;
         }
 
-        .score-box > div {
+        /* Патч 4.7.1: вложенные строки счёта наследуют тот же normal-стиль и вес */
+        .score-box > div,
+        .score-box > div > span {
+            font-family: inherit;
+            font-style: normal;
+            font-weight: inherit;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
             letter-spacing: -0.2px;
@@ -773,7 +784,7 @@
            ровно поверх #evo-strip (inset: 0 внутри .evo-strip-wrap, z-index 30).
            Фон непрозрачный, поэтому иконки котов по краям больше не торчат. */
         #evo-toast {
-            display: none;
+            display: flex;
             position: absolute;
             inset: 0;
             width: 100%;
@@ -788,16 +799,21 @@
             background: linear-gradient(135deg, #4b2d18, #2f1b0d);
             border: 2px solid #f0b857;
             box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 226, 176, 0.16);
+            /* Патч 4.7.1: в неактивном состоянии тост ГАРАНТИРОВАННО невидим и не кликается.
+               display больше не переключается из JS — только класс .show. */
             pointer-events: none;
             white-space: nowrap;
             opacity: 0;
+            visibility: hidden;
             transform: translateY(4px);
-            transition: opacity 0.26s ease, transform 0.26s ease;
+            transition: opacity 0.26s ease, transform 0.26s ease, visibility 0s linear 0.26s;
         }
 
         #evo-toast.show {
             opacity: 1;
+            visibility: visible;
             transform: translateY(0);
+            transition: opacity 0.26s ease, transform 0.26s ease, visibility 0s linear 0s;
         }
 
         #evo-toast img {
@@ -1527,12 +1543,21 @@
         }
 
         // ---------- Неблокирующий тост ----------
-        function showEvolutionToast(level, isMax) {
+        // Патч 4.7.1: видимость тоста управляется ТОЛЬКО классом .show (CSS: opacity + visibility),
+        // никаких инлайн-переключений style.display — из-за них тост мог «залипнуть» на экране.
+        let lastToastTimeoutId = null;
+        let lastToastHideTimeoutId = null;
+        const EVO_TOAST_MS = 1600;
+        const EVO_TOAST_MAX_MS = 2400;
+        function showEvoToast(level, isMax) {
             try {
                 const toast = document.getElementById('evo-toast');
                 const img = document.getElementById('evo-toast-img');
                 const textEl = document.getElementById('evo-toast-text');
                 if (!toast || !textEl) return;
+
+                // Гасим предыдущие таймеры, чтобы старый отсчёт не снял новый показ раньше времени
+                if (lastToastTimeoutId) { clearTimeout(lastToastTimeoutId); lastToastTimeoutId = null; }
 
                 const t = translations[currentLang] || translations.ru;
                 const data = CAT_LEVELS[level];
@@ -1546,23 +1571,21 @@
                     textEl.innerText = t.evo_new_cat.replace('{n}', catNumber);
                 }
                 toast.classList.toggle('max', !!isMax);
-                toast.style.display = 'flex';
+                toast.style.display = '';   // на случай старых инлайн-следов
+                toast.style.opacity = '';
                 // Принудительный reflow, чтобы transition сработал даже при быстром показе
                 void toast.offsetWidth;
                 toast.classList.add('show');
 
-                if (lastToastTimeoutId) clearTimeout(lastToastTimeoutId);
                 lastToastTimeoutId = setTimeout(() => {
-                    toast.classList.remove('show');
-                    lastToastHideTimeoutId = setTimeout(() => {
-                        toast.style.display = 'none';
-                        toast.classList.remove('max');
-                        lastToastHideTimeoutId = null;
-                    }, 260);
                     lastToastTimeoutId = null;
-                }, isMax ? 3200 : 2200);
+                    hideEvolutionToast();
+                }, isMax ? EVO_TOAST_MAX_MS : EVO_TOAST_MS);
             } catch (e) {}
         }
+
+        // Обратная совместимость со старым именем
+        const showEvolutionToast = showEvoToast;
 
         function hideEvolutionToast() {
             try {
@@ -1571,10 +1594,13 @@
                 const toast = document.getElementById('evo-toast');
                 if (toast) {
                     toast.classList.remove('show', 'max');
-                    toast.style.display = 'none';
+                    toast.style.display = '';
+                    toast.style.opacity = '';
                 }
             } catch (e) {}
         }
+        // Алиас для внешних вызовов по новому имени
+        const hideEvoToast = hideEvolutionToast;
 
         // ---------- Сериализация / восстановление поля ----------
         // Бессрочное сохранение: срок жизни сейва НЕ ограничиваем (партия восстанавливается
@@ -2223,6 +2249,9 @@
         }
 
         function init() {
+            // Патч 4.7.1: на старте тост эволюции ГАРАНТИРОВАННО скрыт (без .show и без инлайн-стилей)
+            hideEvolutionToast();
+
             // Патч 4: язык применяем сразу на старте (в т.ч. при ?lang= и живом SDK),
             // иначе локализация модалок остаётся в HTML-значениях по умолчанию.
             try { setLanguage(detectInitialLanguage()); } catch (e) {}
@@ -2248,6 +2277,8 @@
                 rollNextCat();
                 spawnDropper();
             }
+            // Патч 4.7.1: после восстановления сейва тост тоже скрыт
+            hideEvolutionToast();
             refreshEvoStripLabels(getHighestCatOnField());
         }
 
