@@ -220,8 +220,8 @@
         .next-img-wrapper {
             position: relative;
             flex: 0 0 auto;
-            background: rgba(54, 34, 20, 0.82);
-            border: 2px dashed #C48A5E; 
+            background: #F3E5D0;
+            border: 2px dashed rgba(168, 120, 74, 0.55);
             width: 56px;
             height: 56px;
             min-width: 56px;
@@ -232,7 +232,7 @@
             justify-content: center;
             align-items: center;
             overflow: hidden;
-            box-shadow: inset 0 2px 6px rgba(0,0,0,0.35);
+            box-shadow: inset 0 2px 5px rgba(140, 96, 54, 0.16);
         }
         
         /* Патч 4.2: спрайты cat1..cat11 — кадр 16:9 с прозрачными полями (кот занимает
@@ -594,10 +594,23 @@
 
         /* ===== Патч 3: полоса эволюции, тост нового вида, бейдж рекорда ===== */
 
+        /* Патч 4.3: общая обёртка полосы эволюции и тоста «Новый вид».
+           Тост позиционируется СТРОГО поверх полосы (absolute), поэтому он
+           физически не может перекрыть ни HUD, ни игровое поле. */
+        .evo-strip-wrap {
+            position: relative;
+            width: 406px;
+            flex-shrink: 0;
+            margin-top: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
         #evo-strip {
             width: 406px;
             height: 46px;
-            margin-top: 8px;
+            margin-top: 0;
             box-sizing: border-box;
             flex-shrink: 0;
             display: flex;
@@ -605,16 +618,14 @@
             justify-content: space-between;
             gap: 3px;
             padding: 0 7px;
-            background: rgba(54, 34, 20, 0.82);
+            background: rgba(72, 46, 26, 0.88);
             border: 2px solid rgba(196, 138, 94, 0.55);
             border-radius: 16px;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 216, 176, 0.12);
         }
 
-        /* Патч 4.2: круглый слот 30 px; спрайт 16:9 кропится по кругу через object-fit: cover.
-           У cat1..cat11 непрозрачный круг занимает 44-53% ширины, поэтому cover уже
-           увеличивает кота до ~58% диаметра — без дополнительного scale() (иначе режутся
-           уши и мордочка). */
+        /* Патч 4.3: круглая подложка слота — тёплый средне-бежевый #D9BE9B.
+           На нём одинаково читаемы и белый cat7, и чёрный cat5. */
         .evo-icon {
             width: 30px;
             height: 30px;
@@ -624,75 +635,76 @@
             object-position: center;
             box-sizing: border-box;
             border-radius: 50%;
-            background: rgba(28, 18, 11, 0.72);
-            box-shadow: inset 0 0 0 1px rgba(255, 220, 180, 0.14);
+            background: #D9BE9B;
+            box-shadow: inset 0 0 0 1px rgba(96, 62, 32, 0.28);
             overflow: hidden;
             transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
             pointer-events: none;
         }
 
-        /* Ещё не открытый кот — тёмный силуэт с пунктирным кольцом */
+        /* Ещё не открытый кот — приглушённый песочный слот и чёткий силуэт */
         .evo-icon.locked {
-            filter: brightness(0) opacity(0.42);
-            box-shadow: inset 0 0 0 1px rgba(255, 220, 180, 0.10);
-            background: rgba(22, 14, 8, 0.8);
+            filter: brightness(0) opacity(0.32);
+            box-shadow: inset 0 0 0 1px rgba(96, 62, 32, 0.16);
+            background: rgba(217, 190, 155, 0.42);
         }
 
         /* Самый высокий кот на поле — золотая/янтарная обводка */
         .evo-icon.highest {
             transform: scale(1.12);
             box-shadow: 0 0 0 2px #FFC24A, 0 0 10px rgba(255, 178, 56, 0.75);
-            background: rgba(58, 36, 18, 0.9);
+            background: #D9BE9B;
         }
         .evo-icon.highest.locked {
-            filter: brightness(0) opacity(0.55);
+            filter: brightness(0) opacity(0.42);
             box-shadow: 0 0 0 2px #FFC24A;
         }
 
-        /* Патч 4.2: тост закреплён по ВЕРХНЕМУ КРАЮ ЭКРАНА (position: fixed в body,
-           вне #app-wrapper). Внутри обёртки он не может быть выше стакана: HUD на 360×640
-           начинается с отрицательной координаты. Фиксированный слой гарантирует
-           toastRect.bottom <= gameRect.top на любом разрешении. */
+        /* Патч 4.3: тост «Новый вид» / «Максимальная эволюция» — компактная пилюля
+           ровно поверх #evo-strip (absolute внутри .evo-strip-wrap, z-index 30). */
         #evo-toast {
             display: none;
-            position: fixed;
-            top: max(6px, env(safe-area-inset-top, 0px));
+            position: absolute;
             left: 50%;
-            transform: translateX(-50%);
-            z-index: 40;
+            top: 50%;
+            transform: translate(-50%, -50%) translateY(8px);
+            z-index: 30;
             align-items: center;
             gap: 10px;
-            padding: 7px 16px 7px 10px;
-            background: rgba(46, 28, 16, 0.94);
-            border: 2px solid rgba(255, 178, 56, 0.75);
-            border-radius: 16px;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+            height: 44px;
+            max-width: 100%;
+            box-sizing: border-box;
+            padding: 0 16px 0 6px;
+            background: rgba(74, 44, 20, 0.96);
+            border: 2px solid rgba(255, 178, 56, 0.85);
+            border-radius: 22px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
             pointer-events: none;
             white-space: nowrap;
             opacity: 0;
-            transition: opacity 0.25s ease;
+            transition: opacity 0.25s ease, transform 0.25s ease;
         }
 
         #evo-toast.show {
             opacity: 1;
+            transform: translate(-50%, -50%) translateY(0);
         }
 
-        /* Патч 4.2: круглый слот 34 px, спрайт кропнут по непрозрачной области */
         #evo-toast img {
-            width: 34px;
-            height: 34px;
+            width: 32px;
+            height: 32px;
             object-fit: cover;
             object-position: center;
             display: block;
             flex: 0 0 auto;
             border-radius: 50%;
-            background: rgba(24, 15, 9, 0.9);
-            box-shadow: inset 0 0 0 1px rgba(255, 220, 180, 0.18);
+            background: #D9BE9B;
+            box-shadow: inset 0 0 0 1px rgba(96, 62, 32, 0.28);
             overflow: hidden;
         }
 
         #evo-toast .evo-toast-text {
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 800;
             color: #FFF6E6;
             text-transform: uppercase;
@@ -702,14 +714,13 @@
 
         #evo-toast.max {
             border-color: #FFC24A;
-            background: rgba(74, 40, 12, 0.96);
-            box-shadow: 0 10px 28px rgba(255, 138, 61, 0.45);
-            padding: 8px 18px 8px 10px;
+            background: rgba(84, 46, 12, 0.97);
+            box-shadow: 0 8px 24px rgba(255, 138, 61, 0.45);
         }
 
         #evo-toast.max .evo-toast-text {
             color: #FFD98A;
-            font-size: 15px;
+            font-size: 14px;
         }
 
         /* Экран Game Over: строка лучшего рекорда и бейдж «Новый рекорд!» */
@@ -814,10 +825,17 @@
 
             /* Патч 4.2: полоса эволюции на узких телефонах — 11 слотов по 28 px,
                ровно по ширине стакана 370 + 18 + 18 = 406 */
+            /* Патч 4.3: margin-top переехал на .evo-strip-wrap — тост должен лечь
+               ровно поверх самой полосы, а не на её отступ. */
+            .evo-strip-wrap {
+                width: 406px;
+                margin-top: 6px;
+            }
+
             #evo-strip {
                 width: 406px;
                 height: 44px;
-                margin-top: 6px;
+                margin-top: 0;
                 padding: 0 6px;
                 gap: 2px;
                 border-radius: 13px;
@@ -864,23 +882,24 @@
                 <!-- Патч 4: панель бустеров — Метёлка + Встряхнуть -->
                 <div class="booster-panel">
                     <button id="btn-undo-booster" class="solid-panel btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать любого котика (1 раз за игру)" aria-label="Убрать любого котика (1 раз за игру)">
-                        <svg class="booster-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M14.5 3.5 L20.5 9.5"></path>
-                            <path d="M17.2 6.2 L7.8 15.6"></path>
-                            <path d="M11.4 11.2 L4.6 16.4 a1.4 1.4 0 0 0 -0.2 2.1 l1.1 1.1 a1.4 1.4 0 0 0 2.1 -0.2 l5.2 -6.8"></path>
-                            <path d="M9.2 13.2 L5.6 12"></path>
-                            <path d="M13.4 9 L12 5.4"></path>
+                        <svg class="booster-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <line x1="19.5" y1="4.5" x2="11.5" y2="12.5"></line>
+                            <line x1="9.5" y1="10.5" x2="13.5" y2="14.5"></line>
+                            <path d="M9.5 10.5 L3.5 14.5 L9.5 20.5 L13.5 14.5 Z"></path>
+                            <line x1="11.5" y1="12.5" x2="6.5" y2="17.5"></line>
                         </svg>
                         <span id="booster-badge-count" class="booster-badge">1/1</span>
                     </button>
 
                     <button id="btn-shake-booster" class="solid-panel btn-ctrl booster-btn" onclick="openShakeModal(event)" title="Встряхнуть стакан (1 раз за игру)" aria-label="Встряхнуть стакан (1 раз за игру)">
-                        <svg class="booster-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M5 6 h14 l-1.6 13.2 a1.6 1.6 0 0 1 -1.6 1.4 H8.2 a1.6 1.6 0 0 1 -1.6 -1.4 Z"></path>
-                            <path d="M4.2 10.2 c-1.2 1.2 -1.2 2.6 0 3.8"></path>
-                            <path d="M19.8 10.2 c1.2 1.2 1.2 2.6 0 3.8"></path>
-                            <path d="M9.2 12.2 l1.5 1.6"></path>
-                            <path d="M13.2 15 l2.2 2.2"></path>
+                        <svg class="booster-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <g transform="rotate(-12 12 12)">
+                                <path d="M7.5 6.5 V16 A2 2 0 0 0 9.5 18 H14.5 A2 2 0 0 0 16.5 16 V6.5"></path>
+                                <circle cx="10.5" cy="14.2" r="1.4" fill="currentColor" stroke="none"></circle>
+                                <circle cx="13.8" cy="13.5" r="1.4" fill="currentColor" stroke="none"></circle>
+                            </g>
+                            <path d="M4.5 9 Q2.5 12 4.5 15"></path>
+                            <path d="M19.5 9 Q21.5 12 19.5 15"></path>
                         </svg>
                         <span id="shake-badge-count" class="booster-badge">1/1</span>
                     </button>
@@ -991,30 +1010,31 @@
             </div>
         </div>
 
-        <!-- Патч 3: тонкая полоса эволюции (11 мини-иконок) под стаканом -->
-        <div id="evo-strip" aria-hidden="true">
-            <img class="evo-icon" src="./assets/cat1.webp" data-level="0" alt="">
-            <img class="evo-icon" src="./assets/cat2.webp" data-level="1" alt="">
-            <img class="evo-icon" src="./assets/cat3.webp" data-level="2" alt="">
-            <img class="evo-icon" src="./assets/cat4.webp" data-level="3" alt="">
-            <img class="evo-icon" src="./assets/cat5.webp" data-level="4" alt="">
-            <img class="evo-icon" src="./assets/cat6.webp" data-level="5" alt="">
-            <img class="evo-icon" src="./assets/cat7.webp" data-level="6" alt="">
-            <img class="evo-icon" src="./assets/cat8.webp" data-level="7" alt="">
-            <img class="evo-icon" src="./assets/cat9.webp" data-level="8" alt="">
-            <img class="evo-icon" src="./assets/cat10.webp" data-level="9" alt="">
-            <img class="evo-icon" src="./assets/cat11.webp" data-level="10" alt="">
+        <!-- Патч 4.3: полоса эволюции и тост «Новый вид» лежат в общей обёртке.
+             Тост позиционируется absolute строго поверх #evo-strip, поэтому он
+             никогда не перекрывает HUD (счёт, шестерёнку, бустеры, «СЛЕД.»)
+             и не залезает на игровое поле с активным котом. -->
+        <div class="evo-strip-wrap">
+            <div id="evo-strip" aria-hidden="true">
+                <img class="evo-icon" src="./assets/cat1.webp" data-level="0" alt="">
+                <img class="evo-icon" src="./assets/cat2.webp" data-level="1" alt="">
+                <img class="evo-icon" src="./assets/cat3.webp" data-level="2" alt="">
+                <img class="evo-icon" src="./assets/cat4.webp" data-level="3" alt="">
+                <img class="evo-icon" src="./assets/cat5.webp" data-level="4" alt="">
+                <img class="evo-icon" src="./assets/cat6.webp" data-level="5" alt="">
+                <img class="evo-icon" src="./assets/cat7.webp" data-level="6" alt="">
+                <img class="evo-icon" src="./assets/cat8.webp" data-level="7" alt="">
+                <img class="evo-icon" src="./assets/cat9.webp" data-level="8" alt="">
+                <img class="evo-icon" src="./assets/cat10.webp" data-level="9" alt="">
+                <img class="evo-icon" src="./assets/cat11.webp" data-level="10" alt="">
+            </div>
+
+            <div id="evo-toast" role="status" aria-live="polite">
+                <img id="evo-toast-img" src="" alt="">
+                <span class="evo-toast-text" id="evo-toast-text"></span>
+            </div>
         </div>
 
-    </div>
-
-    <!-- Патч 4.2: неблокирующий тост «Новый вид кота» / «Максимальная эволюция!».
-         Вынесен из #game-container И из #app-wrapper (у обёртки свой transform:scale,
-         из-за которого position:fixed считается от неё). Закреплён по верхнему краю
-         экрана, pointer-events:none, z-index 40 — стакан не перекрывает никогда. -->
-    <div id="evo-toast" role="status" aria-live="polite">
-        <img id="evo-toast-img" src="" alt="">
-        <span class="evo-toast-text" id="evo-toast-text"></span>
     </div>
     <script>
         const translations = {
@@ -1636,16 +1656,20 @@
             // Состояние кнопки бустера
             applyBoosterButtonState();
 
-            // Обновляем полосу эволюции (в т.ч. отмечаем базовые открытые уровни без тоста)
-            for (let i = 0; i < st.cats.length; i++) {
-                const lvl = st.cats[i].l;
-                if (!isDiscovered(lvl) && lvl <= 3) {
-                    discoveredCats.push(lvl);
+            // Патч 4.3: синхронизация коллекции. Все коты, реально лежащие в стакане
+            // после загрузки сейва, обязаны быть открытыми в полосе эволюции.
+            // Работает по всем 11 уровням и всему списку st.cats (раньше открывались
+            // только уровни <= 3, из-за чего cat7/cat8 в сохранённом стакане
+            // показывались закрытыми силуэтами).
+            // opts.silent ГЛУШИТ только тост — если вид действительно новый,
+            // markCatDiscovered сам пишет его в discoveredCats/localStorage/облако.
+            try {
+                for (let i = 0; i < st.cats.length; i++) {
+                    const lvl = st.cats[i].l;
+                    if (Number.isInteger(lvl)) markCatDiscovered(lvl, { silent: true });
                 }
-            }
-            discoveredCats.sort((x, y) => x - y);
-            writeLocalDiscovered();
-            refreshEvoStripLabels(getHighestCatOnField());
+                refreshEvoStripLabels(getHighestCatOnField());
+            } catch (e) {}
 
             canDrop = true;
             isSpawnDelayed = false;
@@ -1837,18 +1861,22 @@
 
         APP_DPR = computeAppDpr(1);
         
+        // Патч 4.3: renderScale/offsetX/offsetY откалиброваны Pillow по альфа-каналу
+        // (alpha >= 128): renderScale = 1.02 * imgHeight / D_eq, где D_eq = 2*sqrt(area/pi) —
+        // эквивалентный диаметр круглого туловища (уши/хвост его не искажают).
+        // offsetX = 0.5 - cx/imgWidth, offsetY = 0.5 - cy/imgHeight — поправка центра масс.
         const CAT_LEVELS = [
-            { level: 0, imgSrc: './assets/cat1.webp', radius: 22, color: '#FFC0CB', points: 0, img: null, renderScale: 1.22 },
-            { level: 1, imgSrc: './assets/cat2.webp', radius: 26, color: '#FFD700', points: 10, img: null, renderScale: 1.22 },
-            { level: 2, imgSrc: './assets/cat3.webp', radius: 30, color: '#FFA07A', points: 30, img: null, renderScale: 1.22 },
-            { level: 3, imgSrc: './assets/cat4.webp', radius: 36, color: '#98FB98', points: 60, img: null, renderScale: 1.22 },
-            { level: 4, imgSrc: './assets/cat5.webp', radius: 43, color: '#20B2AA', points: 100, img: null, renderScale: 1.25 },
-            { level: 5, imgSrc: './assets/cat6.webp', radius: 51, color: '#87CEFA', points: 150, img: null, renderScale: 1.15 },
-            { level: 6, imgSrc: './assets/cat7.webp', radius: 58, color: '#9370DB', points: 210, img: null, renderScale: 1.05 },
-            { level: 7, imgSrc: './assets/cat8.webp', radius: 66, color: '#DDA0DD', points: 280, img: null, renderScale: 1.05 },
-            { level: 8, imgSrc: './assets/cat9.webp', radius: 75, color: '#F08080', points: 360, img: null, renderScale: 1.16 },
-            { level: 9, imgSrc: './assets/cat10.webp', radius: 84, color: '#FF69B4', points: 450, img: null, renderScale: 1.17 },
-            { level: 10, imgSrc: './assets/cat11.webp', radius: 94, color: '#FF4500', points: 550, img: null, renderScale: 1.04 }
+            { level: 0, imgSrc: './assets/cat1.webp', radius: 22, color: '#FFC0CB', points: 0, img: null, renderScale: 1.242, offsetX: 0.0020, offsetY: 0.0023 },
+            { level: 1, imgSrc: './assets/cat2.webp', radius: 26, color: '#FFD700', points: 10, img: null, renderScale: 1.231, offsetX: 0.0013, offsetY: -0.0202 },
+            { level: 2, imgSrc: './assets/cat3.webp', radius: 30, color: '#FFA07A', points: 30, img: null, renderScale: 1.257, offsetX: 0.0023, offsetY: -0.0083 },
+            { level: 3, imgSrc: './assets/cat4.webp', radius: 36, color: '#98FB98', points: 60, img: null, renderScale: 1.253, offsetX: -0.0001, offsetY: -0.0097 },
+            { level: 4, imgSrc: './assets/cat5.webp', radius: 43, color: '#20B2AA', points: 100, img: null, renderScale: 1.254, offsetX: 0.0001, offsetY: -0.0097 },
+            { level: 5, imgSrc: './assets/cat6.webp', radius: 51, color: '#87CEFA', points: 150, img: null, renderScale: 1.197, offsetX: 0.0015, offsetY: -0.0022 },
+            { level: 6, imgSrc: './assets/cat7.webp', radius: 58, color: '#9370DB', points: 210, img: null, renderScale: 1.080, offsetX: 0.0008, offsetY: -0.0003 },
+            { level: 7, imgSrc: './assets/cat8.webp', radius: 66, color: '#DDA0DD', points: 280, img: null, renderScale: 1.079, offsetX: 0.0008, offsetY: 0.0002 },
+            { level: 8, imgSrc: './assets/cat9.webp', radius: 75, color: '#F08080', points: 360, img: null, renderScale: 1.200, offsetX: 0.0006, offsetY: -0.0022 },
+            { level: 9, imgSrc: './assets/cat10.webp', radius: 84, color: '#FF69B4', points: 450, img: null, renderScale: 1.199, offsetX: 0.0005, offsetY: -0.0078 },
+            { level: 10, imgSrc: './assets/cat11.webp', radius: 94, color: '#FF4500', points: 550, img: null, renderScale: 1.066, offsetX: 0.0003, offsetY: 0.0004 }
         ];
 
         const mergeScores = [0, 0, 10, 30, 60, 100, 150, 210, 280, 360, 450, 550];
@@ -3439,35 +3467,44 @@
             const dangerZoneHeight = 140;
             const distToLine = highestCatTopY - gameOverLineY;
 
-            // ===== Патч 4: индикация опасности (белый -> оранжево-красный + пульсация) =====
+            // ===== Патч 4.3: постоянная видимая линия лимита =====
+            // В спокойном состоянии — тонкий полупрозрачный пунктир, чтобы игрок
+            // всегда видел границу верха банки. При опасности (dangerLevel > 0)
+            // плавно уходит в яркий оранжево-красный, растёт толщина и пульсация.
             const dangerPulse = 0.82 + 0.18 * Math.sin(now / 180);
             let dangerLevel = 0;
             if (distToLine < dangerZoneHeight) {
                 dangerLevel = Math.max(0, Math.min(1, 1 - (distToLine / dangerZoneHeight)));
             }
-            if (dangerLevel > 0.03) {
-                const lineOpacity = dangerLevel * dangerPulse;
-                // плавный переход цвета: белый (255,255,255) -> оранжево-красный (255,86,34)
+            {
+                const calmOpacity = 0.42;
+                const hotOpacity = 0.95 * dangerPulse;
+                const lineOpacity = calmOpacity + (hotOpacity - calmOpacity) * dangerLevel;
+                // базовый цвет: тёплый белый (255,245,225) -> оранжево-красный (255,86,34)
                 const rr = 255;
-                const gg = Math.round(255 - 169 * dangerLevel);
-                const bb = Math.round(255 - 221 * dangerLevel);
+                const gg = Math.round(245 - 159 * dangerLevel);
+                const bb = Math.round(225 - 191 * dangerLevel);
+                const dash = dangerLevel > 0.03 ? [12, 10] : [8, 6];
+                const baseWidth = 2 + 1 * dangerLevel;
+
                 ctx.save();
                 ctx.beginPath();
                 ctx.moveTo(0, gameOverLineY);
                 ctx.lineTo(GAME_WIDTH, gameOverLineY);
                 ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${lineOpacity.toFixed(2)})`;
-                ctx.lineWidth = 3;
+                ctx.lineWidth = baseWidth;
                 ctx.lineCap = 'round';
-                ctx.setLineDash([12, 10]);
+                ctx.setLineDash(dash);
                 ctx.stroke();
-                if (lineOpacity > 0.4) {
+                if (dangerLevel > 0.3) {
                     ctx.lineWidth = 7;
-                    ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${(lineOpacity * 0.24).toFixed(2)})`;
-                    ctx.setLineDash([12, 10]);
+                    ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${(dangerLevel * dangerPulse * 0.24).toFixed(2)})`;
+                    ctx.setLineDash(dash);
                     ctx.stroke();
                 }
                 ctx.restore();
             }
+
             // CSS-класс .danger на контейнере стакана
             if (domGameContainer) {
                 const needDanger = dangerLevel > 0.25;
@@ -3603,8 +3640,19 @@
                         const renderScale = data.renderScale; 
                         const drawHeight = data.radius * 2 * renderScale * popScale;
                         const drawWidth = drawHeight * aspectRatio;
-                        
-                        ctx.drawImage(data.img, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+
+                        // Патч 4.3: центр масс кота (cx, cy) в файле смещён от геометрического
+                        // центра кадра — компенсируем сдвигом картинки, чтобы круг туловища
+                        // совпал с круглым хитбоксом тела (offsetX/Y — доли drawWidth/drawHeight).
+                        const offsetX = data.offsetX || 0;
+                        const offsetY = data.offsetY || 0;
+                        ctx.drawImage(
+                            data.img,
+                            -drawWidth / 2 + offsetX * drawWidth,
+                            -drawHeight / 2 + offsetY * drawHeight,
+                            drawWidth,
+                            drawHeight
+                        );
                         ctx.restore();
                     }
                 }
@@ -3689,9 +3737,17 @@
                     const renderScale = data.renderScale; 
                     const drawHeight = data.radius * 2 * renderScale * shrinkScale;
                     const drawWidth = drawHeight * aspectRatio;
-                    
-                    ctx.globalAlpha = 1 - (0.3 * t); 
-                    ctx.drawImage(data.img, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+                    const mOffX = data.offsetX || 0;
+                    const mOffY = data.offsetY || 0;
+
+                    ctx.globalAlpha = 1 - (0.3 * t);
+                    ctx.drawImage(
+                        data.img,
+                        -drawWidth / 2 + mOffX * drawWidth,
+                        -drawHeight / 2 + mOffY * drawHeight,
+                        drawWidth,
+                        drawHeight
+                    );
                     ctx.restore();
                 };
 
