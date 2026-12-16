@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Cat Suika Game - Yandex Edition</title>
-    
+    <!-- Патч 4.5: иконка вкладки из готового спрайта — убирает 404 по favicon.ico -->
+    <link rel="icon" type="image/webp" href="./assets/cat1.webp">
     <!-- Matter.js Physics Engine -->
     <script src="assets/matter.min.js"></script>
     <script>
@@ -22,6 +23,13 @@
             -webkit-tap-highlight-color: transparent;
             -webkit-touch-callout: none;
             box-sizing: border-box;
+        }
+
+        /* Патч 4.5: клиппинг живёт ТОЛЬКО здесь — на html и body. */
+        html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
         }
 
         body {
@@ -44,7 +52,7 @@
             justify-content: center;
             height: 100vh;
             height: 100dvh;
-            width: 100vw;
+            width: 100%;
         }
 
         @media (orientation: portrait) {
@@ -53,17 +61,22 @@
             }
         }
 
+        /* Патч 4.5: #app-wrapper больше НЕ обрезает содержимое (overflow: visible)
+           и имеет размер по фактическому содержимому (width: max-content; height: auto).
+           Клиппинг остался только на html/body, поэтому transform: scale() ужимает
+           уже ЦЕЛУЮ сцену (HUD + стакан со стенками + полоса эволюции). */
         #app-wrapper {
             display: flex;
             flex-direction: column;
             align-items: center;
-            width: 100%;
-            height: 100%;
-            padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)) 10px;
             justify-content: center;
+            width: max-content;
+            height: auto;
+            flex-shrink: 0;
+            overflow: visible;
+            padding: 8px 10px;
             transform-origin: center center;
             will-change: transform;
-            overflow: hidden;
         }
 
         #top-panel {
@@ -2061,6 +2074,9 @@
         // уходил в минус на 3.5 px, а полоса эволюции обрезалась снизу.
         // Теперь размер сцены = фактический размер контента, и scale всегда подгоняет
         // его целиком (overflowX = 0, overflowY = 0).
+        // Патч 4.5: #app-wrapper теперь width: max-content; height: auto; overflow: visible,
+        // поэтому его offsetWidth/offsetHeight возвращают ТОЧНЫЕ логические размеры всей сцены
+        // (HUD + стакан со стенками + полоса эволюции) без клиппинга и без влияния transform:scale().
         function getSceneLogicalSize() {
             const narrow = window.innerWidth <= 420;
             const fallback = narrow
@@ -2070,29 +2086,10 @@
                 const wrapper = document.getElementById('app-wrapper');
                 if (!wrapper) return fallback;
 
-                // scrollHeight здесь бесполезен: при justify-content:center контент, вылезший
-                // выше нуля, в него не попадает (HUD обрезался на 360×640). Поэтому складываем
-                // реальные offsetHeight/offsetWidth детей — они не зависят от transform:scale().
-                const panel = document.getElementById('top-panel');
-                const game = document.getElementById('game-container');
-                const strip = document.getElementById('evo-strip');
-                if (!panel || !game || !strip) return fallback;
-
-                const wcs = getComputedStyle(wrapper);
-                const marginOf = (el, side) => parseFloat(getComputedStyle(el)[side]) || 0;
-
-                const padV = (parseFloat(wcs.paddingTop) || 0) + (parseFloat(wcs.paddingBottom) || 0);
-                const padH = (parseFloat(wcs.paddingLeft) || 0) + (parseFloat(wcs.paddingRight) || 0);
-
-                const totalH = padV
-                    + panel.offsetHeight + marginOf(panel, 'marginTop') + marginOf(panel, 'marginBottom')
-                    + game.offsetHeight
-                    + strip.offsetHeight + marginOf(strip, 'marginTop') + marginOf(strip, 'marginBottom');
-
-                const totalW = padH + Math.max(panel.offsetWidth, game.offsetWidth, strip.offsetWidth);
-
-                if (isFinite(totalH) && totalH > 200 && isFinite(totalW) && totalW > 200) {
-                    return { width: Math.max(totalW, 200), height: totalH };
+                const w = wrapper.offsetWidth;
+                const h = wrapper.offsetHeight;
+                if (isFinite(w) && isFinite(h) && w > 200 && h > 200) {
+                    return { width: w, height: h };
                 }
             } catch (e) {}
             return fallback;
@@ -2109,14 +2106,22 @@
             if (overlay.height !== needH) overlay.height = needH;
         }
 
+        // Патч 4.5: точный scale по целой сцене (#app-wrapper overflow: visible + height: auto),
+        // запас 0.98 по ширине и 0.985 по высоте, защита от 0 / NaN.
         function resizeApp() {
             const wrapper = document.getElementById('app-wrapper');
-            const availableHeight = window.innerHeight;
-            const availableWidth = window.innerWidth;
+            if (!wrapper) return;
+
+            const vv = window.visualViewport;
+            const availableHeight = Math.max(1, (vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 1));
+            const availableWidth = Math.max(1, (vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 1));
 
             const logical = getSceneLogicalSize();
-            // Маленький запас 0.985 — чтобы HUD не упирался в safe-area на iPhone
-            const scale = Math.min(1, (availableHeight * 0.985) / logical.height, availableWidth / logical.width);
+            const lw = (isFinite(logical.width) && logical.width > 0) ? logical.width : 450;
+            const lh = (isFinite(logical.height) && logical.height > 0) ? logical.height : 1040;
+
+            let scale = Math.min(1, (availableWidth * 0.98) / lw, (availableHeight * 0.985) / lh);
+            if (!isFinite(scale) || scale <= 0) scale = 1;
 
             appScale = scale;
             wrapper.style.transform = `scale(${scale})`;
@@ -2139,8 +2144,14 @@
             try { setLanguage(detectInitialLanguage()); } catch (e) {}
 
             setupPhysicsWorld();
+            // Патч 4.5: масштаб пересчитываем на resize, поворот экрана и изменение visualViewport
             resizeApp();
             window.addEventListener('resize', resizeApp);
+            window.addEventListener('orientationchange', resizeApp);
+            if (window.visualViewport && window.visualViewport.addEventListener) {
+                window.visualViewport.addEventListener('resize', resizeApp);
+            }
+            window.addEventListener('load', resizeApp);
 
             if (!isInputSetup) {
                 setupInput();
