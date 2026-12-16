@@ -35,13 +35,19 @@
         body {
             margin: 0;
             padding: 0;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
             overflow: hidden;
             background-color: #FDFBF7;
             background-image: url('./assets/bg.webp');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* Патч 4.7: единый чистый округлый sans-serif стек для всего HUD
+               (без cursive / рукописных фолбэков — на Android шрифт больше не «плывёт») */
+            font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', Arial, sans-serif;
+            font-style: normal;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
             touch-action: none;
             -webkit-user-select: none;
             user-select: none;
@@ -295,18 +301,78 @@
             pointer-events: none; 
         }
 
+        /* Патч 4.7: стакан-коробка. Геометрия НЕ менялась: рабочая область 370×700,
+           борта по 18 px слева/справа/снизу, border-top: none — открытый верх.
+           Внутри: плотная крафт-картонная подложка (95%) + гофро-фактура. */
         #game-container {
             position: relative;
             width: 370px;
             height: 700px;
             box-sizing: content-box;
-            margin: 0 auto; 
-            border-left: 18px solid #8C6239;
-            border-right: 18px solid #8C6239;
-            border-bottom: 18px solid #8C6239;
+            margin: 0 auto;
+            border-left: 18px solid #b08050;
+            border-right: 18px solid #b08050;
+            border-bottom: 18px solid #a8763f;
             border-top: none;
-            border-radius: 0; 
-            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5), 0 10px 20px rgba(0, 0, 0, 0.3); 
+            border-image: linear-gradient(180deg, #c99a67 0%, #b08050 55%, #9c6e41 100%) 1;
+            border-radius: 0;
+            background-color: rgba(158, 111, 66, 0.95);
+            background-image:
+                repeating-linear-gradient(90deg,
+                    rgba(255, 244, 226, 0.048) 0px,
+                    rgba(255, 244, 226, 0.048) 1px,
+                    rgba(60, 34, 14, 0.05) 1px,
+                    rgba(60, 34, 14, 0.05) 4px,
+                    rgba(0, 0, 0, 0) 4px,
+                    rgba(0, 0, 0, 0) 6px),
+                linear-gradient(180deg,
+                    rgba(185, 137, 88, 0.955) 0%,
+                    rgba(158, 111, 66, 0.955) 100%);
+            box-shadow:
+                0 0 0 1.5px #5e3c1f,
+                0 14px 32px rgba(20, 10, 4, 0.55),
+                inset 0 0 0 2px rgba(255, 232, 198, 0.35),
+                inset 0 12px 24px rgba(38, 20, 8, 0.32),
+                inset 0 -10px 20px rgba(38, 20, 8, 0.25);
+        }
+
+        /* Патч 4.7: фирменный принт-лапка на картоне. Лежит ПОД канвасом (z-index 0),
+           мягкие округлые формы, multiply — как типографская краска. */
+        #game-container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.15;
+            mix-blend-mode: multiply;
+            background-repeat: no-repeat;
+            background-position: center 46%;
+            background-size: 236px 236px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='%234a2c16'%3E%3Cellipse cx='100' cy='130' rx='47' ry='38'/%3E%3Cellipse cx='50' cy='88' rx='20' ry='27' transform='rotate(-22 50 88)'/%3E%3Cellipse cx='85' cy='56' rx='19' ry='27' transform='rotate(-8 85 56)'/%3E%3Cellipse cx='118' cy='57' rx='19' ry='27' transform='rotate(8 118 57)'/%3E%3Cellipse cx='150' cy='88' rx='20' ry='27' transform='rotate(22 150 88)'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        /* Патч 4.7: светлая фаска на верхних торцах боковых бортов — коробка
+           читается как открытый сверху ящик. */
+        #game-container::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -18px;
+            right: -18px;
+            height: 5px;
+            z-index: 1;
+            pointer-events: none;
+            background-image: linear-gradient(90deg,
+                rgba(255, 236, 206, 0.62) 0px,
+                rgba(255, 236, 206, 0.62) 18px,
+                rgba(255, 236, 206, 0) 18px,
+                rgba(255, 236, 206, 0) calc(100% - 18px),
+                rgba(255, 236, 206, 0.62) calc(100% - 18px),
+                rgba(255, 236, 206, 0.62) 100%);
         }
 
         .booster-btn {
@@ -345,18 +411,13 @@
         .booster-badge.used {
             background: #9CA3AF;
         }
-
+        /* Патч 4.7: канвас-обёртка лежит ВЫШЕ принта-лапки (z-index 2), поэтому
+           коты и белый прицел рисуются поверх картонного штампа. */
         #canvas-wrapper {
             width: 100%;
             height: 100%;
             position: relative;
-            background-color: rgba(255, 255, 255, 0.08);
-        }
-
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
+            z-index: 2;
             background-color: transparent;
         }
 
@@ -708,34 +769,35 @@
             box-shadow: 0 0 0 2px #FFC24A;
         }
 
-        /* Патч 4.3: тост «Новый вид» / «Максимальная эволюция» — компактная пилюля
-           ровно поверх #evo-strip (absolute внутри .evo-strip-wrap, z-index 30). */
+        /* Патч 4.7: тост «Новый вид» / «Максимальная эволюция» — ПОЛНОРАЗМЕРНЫЙ оверлей
+           ровно поверх #evo-strip (inset: 0 внутри .evo-strip-wrap, z-index 30).
+           Фон непрозрачный, поэтому иконки котов по краям больше не торчат. */
         #evo-toast {
             display: none;
             position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%) translateY(8px);
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
             z-index: 30;
             align-items: center;
+            justify-content: center;
             gap: 10px;
-            height: 44px;
-            max-width: 100%;
-            box-sizing: border-box;
-            padding: 0 16px 0 6px;
-            background: rgba(74, 44, 20, 0.96);
-            border: 2px solid rgba(255, 178, 56, 0.85);
-            border-radius: 22px;
-            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+            padding: 0 10px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #4b2d18, #2f1b0d);
+            border: 2px solid #f0b857;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 226, 176, 0.16);
             pointer-events: none;
             white-space: nowrap;
             opacity: 0;
-            transition: opacity 0.25s ease, transform 0.25s ease;
+            transform: translateY(4px);
+            transition: opacity 0.26s ease, transform 0.26s ease;
         }
 
         #evo-toast.show {
             opacity: 1;
-            transform: translate(-50%, -50%) translateY(0);
+            transform: translateY(0);
         }
 
         #evo-toast img {
@@ -754,7 +816,7 @@
         #evo-toast .evo-toast-text {
             font-size: 13px;
             font-weight: 800;
-            color: #FFF6E6;
+            color: #FFFFFF;
             text-transform: uppercase;
             letter-spacing: 0.4px;
             line-height: 1.15;
@@ -762,8 +824,8 @@
 
         #evo-toast.max {
             border-color: #FFC24A;
-            background: rgba(84, 46, 12, 0.97);
-            box-shadow: 0 8px 24px rgba(255, 138, 61, 0.45);
+            background: linear-gradient(135deg, #54300c, #2f1b0d);
+            box-shadow: 0 8px 24px rgba(255, 138, 61, 0.45), inset 0 1px 0 rgba(255, 226, 176, 0.18);
         }
 
         #evo-toast.max .evo-toast-text {
@@ -865,10 +927,24 @@
                 border-radius: 13px;
             }
 
-            .evo-icon {
+            /* Патч 4.7: на узких экранах тост занимает полосу целиком —
+               радиус совпадает с #evo-strip, подложка и кегль чуть компактнее. */
+            #evo-toast {
+                border-radius: 13px;
+            }
+
+            #evo-toast img {
                 width: 28px;
                 height: 28px;
             }
+
+            #evo-toast .evo-toast-text {
+                font-size: 12px;
+                letter-spacing: 0.3px;
+            }
+
+            #evo-toast.max .evo-toast-text {
+                font-size: 12.5px;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -877,8 +953,10 @@
             .epic-flash,
             .warning-text,
             #target-mode-banner,
+            #evo-toast,
             #game-container.shaking {
                 animation: none;
+                transition: none;
             }
         }
     </style>
@@ -1482,7 +1560,7 @@
                         lastToastHideTimeoutId = null;
                     }, 260);
                     lastToastTimeoutId = null;
-                }, isMax ? 3500 : 2500);
+                }, isMax ? 3200 : 2200);
             } catch (e) {}
         }
 
@@ -2104,21 +2182,29 @@
             if (overlay.height !== needH) overlay.height = needH;
         }
 
-        // Патч 4.5: точный scale по целой сцене (#app-wrapper overflow: visible + height: auto),
-        // запас 0.98 по ширине и 0.985 по высоте, защита от 0 / NaN.
+        // Патч 4.5: точный scale по целой сцене (#app-wrapper overflow: visible + height: auto).
+        // Патч 4.7: запас по высоте 0.97 (было 0.985) + вычет env(safe-area-inset-bottom),
+        // чтобы полоса эволюции не прилипала к системной полоске жестов на мобильных.
         function resizeApp() {
             const wrapper = document.getElementById('app-wrapper');
             if (!wrapper) return;
 
             const vv = window.visualViewport;
-            const availableHeight = Math.max(1, (vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 1));
+            const rawHeight = Math.max(1, (vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 1));
+            // env(safe-area-inset-bottom) читаем через вычисленный стиль body (JS API для env нет)
+            let safeBottom = 0;
+            try {
+                const pb = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+                if (isFinite(pb) && pb > 0) safeBottom = pb;
+            } catch (e) {}
+            const availableHeight = Math.max(1, rawHeight - safeBottom);
             const availableWidth = Math.max(1, (vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 1));
 
             const logical = getSceneLogicalSize();
             const lw = (isFinite(logical.width) && logical.width > 0) ? logical.width : 450;
             const lh = (isFinite(logical.height) && logical.height > 0) ? logical.height : 1040;
 
-            let scale = Math.min(1, (availableWidth * 0.98) / lw, (availableHeight * 0.985) / lh);
+            let scale = Math.min(1, (availableWidth * 0.98) / lw, (availableHeight * 0.97) / lh);
             if (!isFinite(scale) || scale <= 0) scale = 1;
 
             appScale = scale;
