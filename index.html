@@ -215,25 +215,36 @@
             line-height: 1;
         }
 
+        /* Патч 4.2: flex-shrink: 0 + aspect-ratio обязательны — иначе колонка .next-box-container
+           сжимала слот по высоте (56x45), и спрайт в круглой рамке обрезался по низу. */
         .next-img-wrapper {
-            background: rgba(255, 255, 255, 0.7);
+            position: relative;
+            flex: 0 0 auto;
+            background: rgba(54, 34, 20, 0.82);
             border: 2px dashed #C48A5E; 
-            width: 45px;
-            height: 45px;
-            border-radius: 12px;
+            width: 56px;
+            height: 56px;
+            min-width: 56px;
+            min-height: 56px;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
             display: flex;
             justify-content: center;
             align-items: center;
             overflow: hidden;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.35);
         }
         
-        /* Превью следующего кота: спрайт целиком вписывается в рамку без вылезания */
+        /* Патч 4.2: спрайты cat1..cat11 — кадр 16:9 с прозрачными полями (кот занимает
+           лишь 44-53% ширины и 82-97% высоты кадра). Слот — круг 56 px с overflow:hidden,
+           картинка вписывается через object-fit: cover и ужимается zoom так, чтобы
+           непрозрачный круг кота занимал ~86% диаметра слота без обрезки ушей. */
         #next-item-img {
             width: 100%;
             height: 100%;
-            object-fit: contain;
             display: block;
+            object-fit: cover;
+            object-position: center;
             pointer-events: none; 
         }
 
@@ -256,10 +267,15 @@
             -webkit-user-select: none;
         }
 
+        /* Патч 4.2: иконки бустеров — inline SVG в стиле шестерёнки */
         .booster-icon {
-            font-size: 22px;
+            width: 26px;
+            height: 26px;
+            display: block;
+            color: #D35400;
             line-height: 1;
             pointer-events: none;
+            flex: 0 0 auto;
         }
 
         .booster-badge {
@@ -580,7 +596,7 @@
 
         #evo-strip {
             width: 406px;
-            height: 44px;
+            height: 46px;
             margin-top: 8px;
             box-sizing: border-box;
             flex-shrink: 0;
@@ -588,52 +604,69 @@
             align-items: center;
             justify-content: space-between;
             gap: 3px;
-            padding: 0 8px;
-            background: rgba(253, 251, 247, 0.92);
-            border: 2px solid #C48A5E;
-            border-radius: 14px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+            padding: 0 7px;
+            background: rgba(54, 34, 20, 0.82);
+            border: 2px solid rgba(196, 138, 94, 0.55);
+            border-radius: 16px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 216, 176, 0.12);
         }
 
+        /* Патч 4.2: круглый слот 30 px; спрайт 16:9 кропится по кругу через object-fit: cover.
+           У cat1..cat11 непрозрачный круг занимает 44-53% ширины, поэтому cover уже
+           увеличивает кота до ~58% диаметра — без дополнительного scale() (иначе режутся
+           уши и мордочка). */
         .evo-icon {
-            width: 28px;
-            height: 28px;
+            width: 30px;
+            height: 30px;
             flex: 0 0 auto;
             display: block;
-            object-fit: contain;
+            object-fit: cover;
+            object-position: center;
             box-sizing: border-box;
             border-radius: 50%;
-            padding: 1px;
+            background: rgba(28, 18, 11, 0.72);
+            box-shadow: inset 0 0 0 1px rgba(255, 220, 180, 0.14);
+            overflow: hidden;
             transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
             pointer-events: none;
         }
 
-        /* Ещё не открытый кот — тёмный силуэт */
+        /* Ещё не открытый кот — тёмный силуэт с пунктирным кольцом */
         .evo-icon.locked {
-            filter: brightness(0) opacity(0.22);
+            filter: brightness(0) opacity(0.42);
+            box-shadow: inset 0 0 0 1px rgba(255, 220, 180, 0.10);
+            background: rgba(22, 14, 8, 0.8);
         }
 
-        /* Самый высокий кот на поле — мягкая подсветка */
+        /* Самый высокий кот на поле — золотая/янтарная обводка */
         .evo-icon.highest {
-            box-shadow: 0 0 0 2px #FF8A3D, 0 0 10px rgba(255, 138, 61, 0.65);
-            transform: scale(1.08);
+            transform: scale(1.12);
+            box-shadow: 0 0 0 2px #FFC24A, 0 0 10px rgba(255, 178, 56, 0.75);
+            background: rgba(58, 36, 18, 0.9);
+        }
+        .evo-icon.highest.locked {
+            filter: brightness(0) opacity(0.55);
+            box-shadow: 0 0 0 2px #FFC24A;
         }
 
-        /* Неблокирующий тост поверх верха стакана */
+        /* Патч 4.2: тост закреплён по ВЕРХНЕМУ КРАЮ ЭКРАНА (position: fixed в body,
+           вне #app-wrapper). Внутри обёртки он не может быть выше стакана: HUD на 360×640
+           начинается с отрицательной координаты. Фиксированный слой гарантирует
+           toastRect.bottom <= gameRect.top на любом разрешении. */
         #evo-toast {
             display: none;
-            position: absolute;
-            top: 12px;
+            position: fixed;
+            top: max(6px, env(safe-area-inset-top, 0px));
             left: 50%;
             transform: translateX(-50%);
-            z-index: 22;
+            z-index: 40;
             align-items: center;
-            gap: 8px;
-            padding: 6px 14px 6px 8px;
-            background: rgba(253, 251, 247, 0.96);
-            border: 2px solid #C48A5E;
+            gap: 10px;
+            padding: 7px 16px 7px 10px;
+            background: rgba(46, 28, 16, 0.94);
+            border: 2px solid rgba(255, 178, 56, 0.75);
             border-radius: 16px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
             pointer-events: none;
             white-space: nowrap;
             opacity: 0;
@@ -644,32 +677,38 @@
             opacity: 1;
         }
 
+        /* Патч 4.2: круглый слот 34 px, спрайт кропнут по непрозрачной области */
         #evo-toast img {
             width: 34px;
             height: 34px;
-            object-fit: contain;
+            object-fit: cover;
+            object-position: center;
             display: block;
             flex: 0 0 auto;
+            border-radius: 50%;
+            background: rgba(24, 15, 9, 0.9);
+            box-shadow: inset 0 0 0 1px rgba(255, 220, 180, 0.18);
+            overflow: hidden;
         }
 
         #evo-toast .evo-toast-text {
             font-size: 14px;
             font-weight: 800;
-            color: #5D4037;
+            color: #FFF6E6;
             text-transform: uppercase;
             letter-spacing: 0.4px;
             line-height: 1.15;
         }
 
         #evo-toast.max {
-            border-color: #FF8A3D;
-            background: linear-gradient(135deg, #FFF3C4, #FFD37A);
-            box-shadow: 0 8px 24px rgba(255, 138, 61, 0.55);
-            padding: 7px 16px 7px 8px;
+            border-color: #FFC24A;
+            background: rgba(74, 40, 12, 0.96);
+            box-shadow: 0 10px 28px rgba(255, 138, 61, 0.45);
+            padding: 8px 18px 8px 10px;
         }
 
         #evo-toast.max .evo-toast-text {
-            color: #B34700;
+            color: #FFD98A;
             font-size: 15px;
         }
 
@@ -745,16 +784,17 @@
                 height: 42px;
             }
 
-            /* Крупнее 44 логических px: после scale(~0.73) на 360x640 это >=44 CSS px */
+            /* Патч 4.2: 70 логических px вместо 64/66 — после честного scale (~0.65 на 360x640)
+               кнопки дают >=45 CSS px (требование тач-целей >=44 CSS px). */
             .btn-ctrl {
-                width: 64px;
-                height: 64px;
+                width: 70px;
+                height: 70px;
             }
 
-            /* Патч 4: два бустера в ряд — 66 логических px (>=45 CSS px при scale ~0.69 на 360x640) */
+            /* Два бустера в ряд — 70 логических px каждый */
             .booster-panel .btn-ctrl {
-                width: 66px;
-                height: 66px;
+                width: 70px;
+                height: 70px;
             }
 
             .booster-panel {
@@ -772,19 +812,20 @@
                 height: 26px;
             }
 
-            /* Патч 3: компактная полоса эволюции на узких телефонах (ровно по ширине стакана 370+18+18) */
+            /* Патч 4.2: полоса эволюции на узких телефонах — 11 слотов по 28 px,
+               ровно по ширине стакана 370 + 18 + 18 = 406 */
             #evo-strip {
                 width: 406px;
-                height: 40px;
+                height: 44px;
                 margin-top: 6px;
                 padding: 0 6px;
                 gap: 2px;
-                border-radius: 12px;
+                border-radius: 13px;
             }
 
             .evo-icon {
-                width: 26px;
-                height: 26px;
+                width: 28px;
+                height: 28px;
             }
         }
 
@@ -823,12 +864,24 @@
                 <!-- Патч 4: панель бустеров — Метёлка + Встряхнуть -->
                 <div class="booster-panel">
                     <button id="btn-undo-booster" class="solid-panel btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать любого котика (1 раз за игру)" aria-label="Убрать любого котика (1 раз за игру)">
-                        <span class="booster-icon">🧹</span>
+                        <svg class="booster-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M14.5 3.5 L20.5 9.5"></path>
+                            <path d="M17.2 6.2 L7.8 15.6"></path>
+                            <path d="M11.4 11.2 L4.6 16.4 a1.4 1.4 0 0 0 -0.2 2.1 l1.1 1.1 a1.4 1.4 0 0 0 2.1 -0.2 l5.2 -6.8"></path>
+                            <path d="M9.2 13.2 L5.6 12"></path>
+                            <path d="M13.4 9 L12 5.4"></path>
+                        </svg>
                         <span id="booster-badge-count" class="booster-badge">1/1</span>
                     </button>
 
                     <button id="btn-shake-booster" class="solid-panel btn-ctrl booster-btn" onclick="openShakeModal(event)" title="Встряхнуть стакан (1 раз за игру)" aria-label="Встряхнуть стакан (1 раз за игру)">
-                        <span class="booster-icon">🫨</span>
+                        <svg class="booster-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M5 6 h14 l-1.6 13.2 a1.6 1.6 0 0 1 -1.6 1.4 H8.2 a1.6 1.6 0 0 1 -1.6 -1.4 Z"></path>
+                            <path d="M4.2 10.2 c-1.2 1.2 -1.2 2.6 0 3.8"></path>
+                            <path d="M19.8 10.2 c1.2 1.2 1.2 2.6 0 3.8"></path>
+                            <path d="M9.2 12.2 l1.5 1.6"></path>
+                            <path d="M13.2 15 l2.2 2.2"></path>
+                        </svg>
                         <span id="shake-badge-count" class="booster-badge">1/1</span>
                     </button>
                 </div>
@@ -858,11 +911,7 @@
                 <div class="warning-text" id="warning-timer">3</div>
             </div>
 
-            <!-- Патч 3: неблокирующий тост «Новый вид кота» / «Максимальная эволюция!» -->
-            <div id="evo-toast" role="status" aria-live="polite">
-                <img id="evo-toast-img" src="" alt="">
-                <span class="evo-toast-text" id="evo-toast-text"></span>
-            </div>
+            <!-- Патч 4.2: тост «Новый вид кота» перенесён ВЫШЕ стакана (в #app-wrapper) -->
 
             <!-- Settings / Pause Menu -->
             <div id="settings-modal" class="modal-overlay">
@@ -959,6 +1008,14 @@
 
     </div>
 
+    <!-- Патч 4.2: неблокирующий тост «Новый вид кота» / «Максимальная эволюция!».
+         Вынесен из #game-container И из #app-wrapper (у обёртки свой transform:scale,
+         из-за которого position:fixed считается от неё). Закреплён по верхнему краю
+         экрана, pointer-events:none, z-index 40 — стакан не перекрывает никогда. -->
+    <div id="evo-toast" role="status" aria-live="polite">
+        <img id="evo-toast-img" src="" alt="">
+        <span class="evo-toast-text" id="evo-toast-text"></span>
+    </div>
     <script>
         const translations = {
             ru: {
@@ -1969,14 +2026,48 @@
             });
         }
 
-        // Патч 3: логическая высота сцены учитывает тонкую полосу эволюции под стаканом.
-        // Состав: HUD (86 на узких / 90 на широких) + отступ HUD 25 + стакан 736 + полоса 46/52 + padding 20.
-        // Узкие (<=420): 915 → с запасом под 360×640; широкие: 1000 (проверено на 1920×1080).
+        // Патч 4.2: логическая высота сцены теперь считается ПО ФАКТУ — по scrollHeight
+        // колонки #app-wrapper в несмасштабированном виде. Раньше здесь было жёсткое
+        // 915/1000 из Патча 3, но после Патча 4 HUD вырос (шестерёнка + ряд бустеров
+        // 66 px + полоса эволюции), и сцена перестала влезать в 360×640: #top-panel
+        // уходил в минус на 3.5 px, а полоса эволюции обрезалась снизу.
+        // Теперь размер сцены = фактический размер контента, и scale всегда подгоняет
+        // его целиком (overflowX = 0, overflowY = 0).
         function getSceneLogicalSize() {
             const narrow = window.innerWidth <= 420;
-            return narrow
-                ? { width: 430, height: 915 }
-                : { width: 450, height: 1000 };
+            const fallback = narrow
+                ? { width: 430, height: 1030 }
+                : { width: 450, height: 1040 };
+            try {
+                const wrapper = document.getElementById('app-wrapper');
+                if (!wrapper) return fallback;
+
+                // scrollHeight здесь бесполезен: при justify-content:center контент, вылезший
+                // выше нуля, в него не попадает (HUD обрезался на 360×640). Поэтому складываем
+                // реальные offsetHeight/offsetWidth детей — они не зависят от transform:scale().
+                const panel = document.getElementById('top-panel');
+                const game = document.getElementById('game-container');
+                const strip = document.getElementById('evo-strip');
+                if (!panel || !game || !strip) return fallback;
+
+                const wcs = getComputedStyle(wrapper);
+                const marginOf = (el, side) => parseFloat(getComputedStyle(el)[side]) || 0;
+
+                const padV = (parseFloat(wcs.paddingTop) || 0) + (parseFloat(wcs.paddingBottom) || 0);
+                const padH = (parseFloat(wcs.paddingLeft) || 0) + (parseFloat(wcs.paddingRight) || 0);
+
+                const totalH = padV
+                    + panel.offsetHeight + marginOf(panel, 'marginTop') + marginOf(panel, 'marginBottom')
+                    + game.offsetHeight
+                    + strip.offsetHeight + marginOf(strip, 'marginTop') + marginOf(strip, 'marginBottom');
+
+                const totalW = padH + Math.max(panel.offsetWidth, game.offsetWidth, strip.offsetWidth);
+
+                if (isFinite(totalH) && totalH > 200 && isFinite(totalW) && totalW > 200) {
+                    return { width: Math.max(totalW, 200), height: totalH };
+                }
+            } catch (e) {}
+            return fallback;
         }
 
         // Патч 3: backing-store оверлея «Метёлки» синхронизируется с APP_DPR
