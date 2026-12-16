@@ -2289,6 +2289,7 @@
             // Патч 4.7.1: после восстановления сейва тост тоже скрыт
             hideEvolutionToast();
             refreshEvoStripLabels(getHighestCatOnField());
+            startDropperWatchdog();
         }
 
         // Патч 2: управление циклом отрисовки Matter.Render.
@@ -2545,6 +2546,7 @@
                 
                 if (dropTimeoutId) clearTimeout(dropTimeoutId);
                 dropTimeoutId = setTimeout(() => {
+                    dropTimeoutId = null;
                     if (isGameOver) return;
                     
                     if (isPaused) {
@@ -2620,6 +2622,53 @@
                 markCatDiscovered(droppingLevel, { silent: true });
             }
             rollNextCat();
+        }
+
+        // ===== Патч 4.7.3: системный инвариант «в коробке всегда есть чем бросить» =====
+        // Удаление летящего кота бустером «Метёлка» больше не может оставить игрока без дроппера:
+        // если активного котика сверху нет — немедленно сбрасываем ожидание падения и спавним нового.
+        function hasFieldCatOnBoard() {
+            try {
+                if (!engine || !engine.world) return false;
+                const bodies = Composite.allBodies(engine.world);
+                for (let i = 0; i < bodies.length; i++) {
+                    const b = bodies[i];
+                    if (!b || b.isStatic || b === activeDropper) continue;
+                    if (isNaN(parseInt(b.label))) continue;
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function ensureDropperReady() {
+            if (isGameOver) return;
+            if (activeDropper) return;   // сверху уже есть чем бросить — второй дроппер не создаём
+            if (dropTimeoutId) {
+                clearTimeout(dropTimeoutId);
+                dropTimeoutId = null;
+            }
+            isSpawnDelayed = false;
+            if (!engine || !engine.world) return;
+            spawnDropper();
+            canDrop = true;
+            syncRenderLoopToGameState();
+        }
+
+        // Сторож дроппера: раз в 400 мс проверяет, что игра не осталась без активного котика.
+        // Срабатывает только когда нет активного таймера спавна — защита от двойного дроппера.
+        let dropperWatchdogId = null;
+        function startDropperWatchdog() {
+            if (dropperWatchdogId) return;
+            dropperWatchdogId = setInterval(() => {
+                try {
+                    if (isGameOver || !engine || !engine.world) return;
+                    if (activeDropper) return;
+                    if (isPaused || isShaking || isTargetModeActive) return;
+                    if (dropTimeoutId) return;   // таймер спавна уже тикает
+                    ensureDropperReady();
+                } catch (e) {}
+            }, 400);
         }
 
         function createCatBody(x, y, levelIndex, isStatic = false, customAngle = 0) {
@@ -3270,6 +3319,12 @@
             isPaused = false;
             notifyGameplayStart();
             syncRenderLoopToGameState();
+            // Патч 4.7.3: если таймер спавна протух, пока модалка держала паузу, — выдаём дроппера сразу
+            if (isSpawnDelayed) {
+                isSpawnDelayed = false;
+                ensureDropperReady();
+                canDrop = true;
+            }
         }
 
         function confirmBoosterAd(event) {
@@ -3286,6 +3341,9 @@
             }
 
             notifyGameplayStop();
+            // Патч 4.7.3: награду только КОПИМ в onRewarded, а режим метёлки включаем строго в onClose.
+            // Иначе принудительный isPaused = false размораживал физику и звук под открытым рекламным окном.
+            let rewardGranted = false;
             ysdk.adv.showRewardedVideo({
                 callbacks: {
                     onOpen: () => {
@@ -3294,11 +3352,19 @@
                     },
                     onRewarded: () => {
                         markBoosterUsed();
-                        enableTargetMode();
+                        rewardGranted = true;
+                        // Пока рекламное окно не закрыто — игра обязана оставаться на паузе
+                        isPaused = true;
                     },
                     onClose: () => {
                         endAdBreak();
                         isPaused = false;
+                        if (rewardGranted && !isGameOver) {
+                            // Патч 4.7.3: страховка от софтлока — если таймер спавна протух,
+                            // пока шла реклама, выдаём нового дроппера ДО включения режима метёлки.
+                            ensureDropperReady();
+                            enableTargetMode();
+                        }
                         resumeGameplayIfAllowed();
                     },
                     onError: (e) => {
@@ -3528,6 +3594,8 @@
             }
             const btn = document.getElementById('btn-undo-booster');
             if (btn) btn.style.display = 'none';
+            // Патч 4.7.3: даже в режиме выбора цели коробка не имеет права остаться без дроппера
+            if (!isGameOver) ensureDropperReady();
         }
 
         function updateTargetBannerText() {
@@ -3590,6 +3658,8 @@
             }
             const btn = document.getElementById('btn-undo-booster');
             if (btn) btn.style.display = 'flex';
+            // Патч 4.7.3: выход из режима метёлки (в т.ч. по кнопке отмены) не оставляет игрока без дроппера
+            if (!isGameOver) ensureDropperReady();
         }
 
         function alertPromptBanner(text) {
@@ -3645,8 +3715,12 @@
         function deleteTargetCat(catBody) {
             // Патч 4: удаление выбранного кота с эффектом, режим сразу закрывается
             if (!catBody || !engine || !engine.world) return;
+            // Патч 4.7.3: кот мог быть тем самым летящим дроппером, за падением которого
+            // следил таймер спавна. Фиксируем оба случая ДО удаления тела.
+            const wasActiveDropper = (catBody === activeDropper);
             createMergeExplosion(catBody.position.x, catBody.position.y, true);
             playSound('drop', 1.0, 1.5);
+            if (wasActiveDropper) activeDropper = null;
             Composite.remove(engine.world, catBody);
             // Волна колебаний по соседям от места удаления
             applyMergeJiggle(null, catBody.position.x, catBody.position.y, 90);
@@ -3657,6 +3731,18 @@
 
             targetRemovalsLeft = 0;
             cancelTargetMode();
+
+            // Патч 4.7.3: жёсткий инвариант — в коробке всегда должен остаться активный дроппер.
+            // Если удалённый кот был последним/летящим, состояние ожидания падения сбрасывается,
+            // а следующий котик выдаётся сверху в пределах <= 1 секунды (сторож добивает случай).
+            if (!isGameOver) {
+                isSpawnDelayed = false;
+                // Разблокируем бросок в любом случае: удалённый кот не должен «съедать» ход
+                canDrop = true;
+                // Если сверху уже есть активный котик — ensureDropperReady() ничего не делает (защита от дубля),
+                // если дроппера нет (удалён летящий) — немедленно выдаёт нового, не дожидаясь 850 мс таймера.
+                ensureDropperReady();
+            }
 
             // Патч 4: сразу фиксируем поле локально и в облаке
             saveFieldStateNow();
@@ -4634,6 +4720,37 @@
                 `;
             }
         }
+
+        // Патч 4.7.3: отладочный хук ТОЛЬКО для автотестов (Playwright). Ничего не меняет в игре,
+        // отдаёт снимок состояния и позволяет подменить рекламный SDK для проверки порядка колбэков.
+        window.__catGameDebug = {
+            getState: () => {
+                const cats = [];
+                try {
+                    const bodies = (engine && engine.world) ? Composite.allBodies(engine.world) : [];
+                    for (let i = 0; i < bodies.length; i++) {
+                        const b = bodies[i];
+                        if (!b || b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
+                        cats.push({ l: parseInt(b.label, 10), x: b.position.x, y: b.position.y });
+                    }
+                } catch (e) {}
+                return {
+                    isPaused: isPaused,
+                    isGameOver: isGameOver,
+                    isTargetModeActive: isTargetModeActive,
+                    hasUsedBooster: hasUsedBoosterThisGame,
+                    canDrop: canDrop,
+                    hasActiveDropper: !!activeDropper,
+                    dropper: activeDropper
+                        ? { x: activeDropper.position.x, y: activeDropper.position.y, l: parseInt(activeDropper.label, 10) }
+                        : null,
+                    cats: cats,
+                    nextCatLevel: nextCatLevel
+                };
+            },
+            setMockAdv: (mockAdv) => { ysdk = { adv: mockAdv }; },
+            clearMockAdv: () => { ysdk = null; }
+        };
 
         // Старт по DOMContentLoaded вместо window.onload: не ждём догрузки всех ресурсов страницы
         let isBootstrapped = false;
