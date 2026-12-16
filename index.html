@@ -267,15 +267,16 @@
             -webkit-user-select: none;
         }
 
-        /* Патч 4.2: иконки бустеров — inline SVG в стиле шестерёнки */
-        .booster-icon {
-            width: 26px;
-            height: 26px;
+        /* Патч 4.4: цветные эмодзи на кнопках бустеров вместо SVG */
+        .booster-emoji {
             display: block;
-            color: #D35400;
+            font-size: 23px;
             line-height: 1;
             pointer-events: none;
             flex: 0 0 auto;
+            font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+            transform: translate(-1px, -2px);
+            filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
         }
 
         .booster-badge {
@@ -817,10 +818,22 @@
                 margin-top: 10px;
             }
 
-            /* Компактный SVG, чтобы иконка не распирала кнопку */
-            .btn-ctrl svg {
+            /* Компактная шестерёнка настроек, чтобы иконка не распирала кнопку */
+            #btn-settings svg {
                 width: 26px;
                 height: 26px;
+            }
+            /* Патч 4.4: эмодзи бустеров на узких экранах чуть крупнее */
+            .booster-emoji {
+                font-size: 27px;
+                transform: translate(-3px, -4px);
+            }
+
+            .booster-badge {
+                font-size: 10px;
+                padding: 3px 5px;
+                bottom: -4px;
+                right: -4px;
             }
 
             /* Патч 4.2: полоса эволюции на узких телефонах — 11 слотов по 28 px,
@@ -882,25 +895,12 @@
                 <!-- Патч 4: панель бустеров — Метёлка + Встряхнуть -->
                 <div class="booster-panel">
                     <button id="btn-undo-booster" class="solid-panel btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать любого котика (1 раз за игру)" aria-label="Убрать любого котика (1 раз за игру)">
-                        <svg class="booster-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <line x1="19.5" y1="4.5" x2="11.5" y2="12.5"></line>
-                            <line x1="9.5" y1="10.5" x2="13.5" y2="14.5"></line>
-                            <path d="M9.5 10.5 L3.5 14.5 L9.5 20.5 L13.5 14.5 Z"></path>
-                            <line x1="11.5" y1="12.5" x2="6.5" y2="17.5"></line>
-                        </svg>
+                        <span class="booster-emoji" aria-hidden="true">🧹</span>
                         <span id="booster-badge-count" class="booster-badge">1/1</span>
                     </button>
 
                     <button id="btn-shake-booster" class="solid-panel btn-ctrl booster-btn" onclick="openShakeModal(event)" title="Встряхнуть стакан (1 раз за игру)" aria-label="Встряхнуть стакан (1 раз за игру)">
-                        <svg class="booster-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <g transform="rotate(-12 12 12)">
-                                <path d="M7.5 6.5 V16 A2 2 0 0 0 9.5 18 H14.5 A2 2 0 0 0 16.5 16 V6.5"></path>
-                                <circle cx="10.5" cy="14.2" r="1.4" fill="currentColor" stroke="none"></circle>
-                                <circle cx="13.8" cy="13.5" r="1.4" fill="currentColor" stroke="none"></circle>
-                            </g>
-                            <path d="M4.5 9 Q2.5 12 4.5 15"></path>
-                            <path d="M19.5 9 Q21.5 12 19.5 15"></path>
-                        </svg>
+                        <span class="booster-emoji" aria-hidden="true">🌀</span>
                         <span id="shake-badge-count" class="booster-badge">1/1</span>
                     </button>
                 </div>
@@ -3467,38 +3467,35 @@
             const dangerZoneHeight = 140;
             const distToLine = highestCatTopY - gameOverLineY;
 
-            // ===== Патч 4.3: постоянная видимая линия лимита =====
-            // В спокойном состоянии — тонкий полупрозрачный пунктир, чтобы игрок
-            // всегда видел границу верха банки. При опасности (dangerLevel > 0)
-            // плавно уходит в яркий оранжево-красный, растёт толщина и пульсация.
+            // ===== Патч 4.4: линия лимита скрыта в покое и только красно-оранжевая =====
+            // В спокойном состоянии (dangerLevel <= 0) горизонтальная линия не рисуется
+            // вообще (alpha = 0), чтобы не путаться с кремово-белым вертикальным прицелом.
+            // При опасности (dangerLevel > 0) она плавно проявляется сразу в красно-оранжевом
+            // rgba(255, 68, 51, ...) — без перехода из белого, с пульсацией и свечением.
             const dangerPulse = 0.82 + 0.18 * Math.sin(now / 180);
             let dangerLevel = 0;
             if (distToLine < dangerZoneHeight) {
                 dangerLevel = Math.max(0, Math.min(1, 1 - (distToLine / dangerZoneHeight)));
             }
-            {
-                const calmOpacity = 0.42;
-                const hotOpacity = 0.95 * dangerPulse;
-                const lineOpacity = calmOpacity + (hotOpacity - calmOpacity) * dangerLevel;
-                // базовый цвет: тёплый белый (255,245,225) -> оранжево-красный (255,86,34)
-                const rr = 255;
-                const gg = Math.round(245 - 159 * dangerLevel);
-                const bb = Math.round(225 - 191 * dangerLevel);
-                const dash = dangerLevel > 0.03 ? [12, 10] : [8, 6];
-                const baseWidth = 2 + 1 * dangerLevel;
+            if (dangerLevel > 0) {
+                const fadeIn = Math.min(1, dangerLevel / 0.18);
+                const lineOpacity = fadeIn * (0.62 + 0.33 * dangerLevel) * dangerPulse;
+                const glowOpacity = fadeIn * dangerLevel * dangerPulse * 0.3;
+                const dash = [12, 10];
+                const baseWidth = 2.2 + 1.2 * dangerLevel;
 
                 ctx.save();
                 ctx.beginPath();
                 ctx.moveTo(0, gameOverLineY);
                 ctx.lineTo(GAME_WIDTH, gameOverLineY);
-                ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${lineOpacity.toFixed(2)})`;
+                ctx.strokeStyle = `rgba(255, 68, 51, ${lineOpacity.toFixed(3)})`;
                 ctx.lineWidth = baseWidth;
                 ctx.lineCap = 'round';
                 ctx.setLineDash(dash);
                 ctx.stroke();
                 if (dangerLevel > 0.3) {
-                    ctx.lineWidth = 7;
-                    ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${(dangerLevel * dangerPulse * 0.24).toFixed(2)})`;
+                    ctx.lineWidth = 8;
+                    ctx.strokeStyle = `rgba(255, 68, 51, ${glowOpacity.toFixed(3)})`;
                     ctx.setLineDash(dash);
                     ctx.stroke();
                 }
