@@ -623,9 +623,18 @@
             left: -18px;
             width: 406px;
             height: 736px;
+            /* Патч 4.7.2: слой выбора кота лежит СТРОГО ВЫШЕ #canvas-wrapper (z-index: 2).
+               В обычном режиме оверлей прозрачен для событий (pointer-events: none),
+               в режиме выбора цели (.target-active) — гарантированно перехватывает тапы/клики,
+               чтобы они не проваливались в обычный бросок кота. */
             pointer-events: none;
             z-index: 25;
             display: none;
+            touch-action: none;
+        }
+
+        #target-overlay-canvas.target-active {
+            pointer-events: auto;
         }
 
         .target-mode-text {
@@ -2439,28 +2448,29 @@
                 return (clientX - rect.left) * scaleX;
             };
 
+            // Патч 4.7.2: координаты жеста для pointerdown/mousedown/touch* — в одном месте.
+            const clientCoordsFromEvent = (e) => {
+                if (!e) return null;
+                if (typeof e.clientX === 'number' && typeof e.clientY === 'number' && (e.clientX !== 0 || e.clientY !== 0)) {
+                    return { x: e.clientX, y: e.clientY };
+                }
+                const t = (e.touches && e.touches.length > 0) ? e.touches[0]
+                    : (e.changedTouches && e.changedTouches.length > 0 ? e.changedTouches[0] : null);
+                if (!t) return null;
+                return { x: t.clientX, y: t.clientY };
+            };
+
             const getCanvasCoords = (e) => {
                 const canvasEl = render ? render.canvas : null;
                 if (!canvasEl) return { x: 0, y: 0 };
                 const rect = canvasEl.getBoundingClientRect();
-
-                let clientX, clientY;
-                if (e.type && e.type.includes('touch')) {
-                    const t = (e.touches && e.touches.length > 0) ? e.touches[0] : (e.changedTouches && e.changedTouches.length > 0 ? e.changedTouches[0] : null);
-                    if (!t) return { x: 0, y: 0 };
-                    clientX = t.clientX;
-                    clientY = t.clientY;
-                } else {
-                    clientX = e.clientX;
-                    clientY = e.clientY;
-                }
-
+                const p = clientCoordsFromEvent(e);
+                if (!p) return { x: 0, y: 0 };
                 const scaleX = GAME_WIDTH / rect.width;
                 const scaleY = GAME_HEIGHT / rect.height;
-
                 return {
-                    x: (clientX - rect.left) * scaleX,
-                    y: (clientY - rect.top) * scaleY
+                    x: (p.x - rect.left) * scaleX,
+                    y: (p.y - rect.top) * scaleY
                 };
             };
 
@@ -2497,8 +2507,14 @@
 
                 if (isGameOver || isPaused) return;
 
-                // Режим прицельного удаления котика метёлкой (уровни 0-3)
+                // Патч 4.7.2: «хвост» жеста после удаления кота метёлкой не должен ронять нового кота
+                if (isDropSuppressedAfterTargetPick()) return;
+
+                // Режим прицельного удаления (фолбэк для браузеров без Pointer Events):
+                // основной путь — pointerdown в handleTargetPointerDown.
                 if (isTargetModeActive) {
+                    const pick = clientCoordsFromEvent(e);
+                    if (pick && tryPickTargetAt(pick.x, pick.y)) return;
                     const coords = getCanvasCoords(e);
                     const clickedCat = findTargetCatAt(coords.x, coords.y);
                     if (clickedCat) {
@@ -2542,12 +2558,32 @@
                 }, dropCooldown);
             };
 
+            // Патч 4.7.2: единая точка выбора кота для «Метёлки» — pointerdown (мышь + тач + перо).
+            // Не полагаемся на click (на тачскрине его гасит preventDefault в touchstart).
+            const handleTargetPointerDown = (e) => {
+                if (!isTargetModeActive) return;
+                if (e.target && e.target.closest) {
+                    if (e.target.closest('#top-panel') || e.target.closest('.modal-overlay') || e.target.closest('.booster-btn') || e.target.closest('#target-mode-banner') || e.target.closest('#booster-modal')) {
+                        return;
+                    }
+                }
+                const pick = clientCoordsFromEvent(e);
+                if (!pick) return;
+                if (tryPickTargetAt(pick.x, pick.y)) {
+                    if (e.cancelable) e.preventDefault();
+                    e.stopPropagation();
+                }
+            };
+
             document.addEventListener('mousemove', handleMove);
             document.addEventListener('mouseup', handleDrop);
-            
             document.addEventListener('touchstart', handleMove, { passive: false });
             document.addEventListener('touchmove', handleMove, { passive: false });
             document.addEventListener('touchend', handleDrop);
+
+            if (window.PointerEvent) {
+                document.addEventListener('pointerdown', handleTargetPointerDown, { passive: false });
+            }
         }
 
         function rollNextCat() {
@@ -3462,14 +3498,31 @@
             }
         }
 
+        // Патч 4.7.2: единый пересчёт экранных координат в мир Matter.js (370×700).
+        // Считаем строго от rect реального канваса — инвариантно к appScale, DPR и 18px бортам коробки.
+        function clientToWorld(clientX, clientY) {
+            const canvasEl = (render && render.canvas) ? render.canvas : null;
+            if (!canvasEl) return null;
+            const rect = canvasEl.getBoundingClientRect();
+            if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+            return {
+                x: (clientX - rect.left) * (GAME_WIDTH / rect.width),
+                y: (clientY - rect.top) * (GAME_HEIGHT / rect.height)
+            };
+        }
+
         function enableTargetMode() {
             targetRemovalsLeft = 1;  // Патч 4: удаляем ровно одного любого кота
             isTargetModeActive = true;
+            // Патч 4.7.2: пауза (в т.ч. оставшаяся после показа рекламы) НЕ должна блокировать тап по коту
+            isPaused = false;
+            syncRenderLoopToGameState();
             updateTargetBannerText();
             document.getElementById('target-mode-banner').style.display = 'flex';
             const overlay = document.getElementById('target-overlay-canvas');
             if (overlay) {
                 overlay.style.display = 'block';
+                overlay.classList.add('target-active');
                 overlay.width = 406 * APP_DPR;
                 overlay.height = 736 * APP_DPR;
             }
@@ -3485,12 +3538,52 @@
             }
         }
 
+        // Патч 4.7.2: единый выбор кота для «Метёлки». Вызывается из pointerdown (мышь + тач),
+        // а из mouseup/touchend — как фолбэк для браузеров без Pointer Events.
+        let lastTargetPickTime = 0;
+        let targetPickBusy = false;
+        // Подавляем только «хвост» ТОГО ЖЕ жеста, который удалил кота: один ближайший mouseup/touchend
+        // (или pointerup). Флаг снимается первым же handleDrop — дальше всё как обычно.
+        let pendingTargetGestureTail = false;
+
+        function isDropSuppressedAfterTargetPick() {
+            if (!pendingTargetGestureTail) return false;
+            pendingTargetGestureTail = false;
+            return true;
+        }
+
+        function tryPickTargetAt(clientX, clientY) {
+            if (!isTargetModeActive || isGameOver) return false;
+            if (targetPickBusy) return true;
+            const coords = clientToWorld(clientX, clientY);
+            if (!coords) return false;
+            const cat = findTargetCatAt(coords.x, coords.y);
+            if (!cat) return false;
+            targetPickBusy = true;
+            lastTargetPickTime = performance.now();
+            // Помечаем «хвост» этого же жеста: ближайший mouseup/touchend/pointerup будет погашен
+            pendingTargetGestureTail = true;
+            // Страховка: если «хвост» не придёт вовсе, флаг снимется сам через 350 мс
+            setTimeout(() => { pendingTargetGestureTail = false; }, 350);
+            try {
+                deleteTargetCat(cat);
+            } catch (err) {
+                isTargetModeActive = false;
+                pendingTargetGestureTail = false;
+                cancelTargetMode();
+            } finally {
+                setTimeout(() => { targetPickBusy = false; }, 0);
+            }
+            return true;
+        }
+
         function cancelTargetMode(event) {
             if (event) event.stopPropagation();
             isTargetModeActive = false;
             document.getElementById('target-mode-banner').style.display = 'none';
             const overlay = document.getElementById('target-overlay-canvas');
             if (overlay) {
+                overlay.classList.remove('target-active');
                 overlay.style.display = 'none';
                 const oCtx = overlay.getContext('2d');
                 oCtx.clearRect(0, 0, overlay.width, overlay.height);
@@ -3514,34 +3607,44 @@
             }, 1800);
         }
 
+        // Патч 4.7.2: сначала прямое попадание (dist <= radius), иначе — ближайший кот в допуске
+        // radius + 12 px (комфортный тап пальцем по самым мелким котятам). При перекрытии побеждает
+        // кот с минимальным dist / radius.
         function findTargetCatAt(clickX, clickY) {
             const bodies = Composite.allBodies(engine.world);
-            let target = null;
-            let minDistance = Infinity;
+            const APPROXIMATE_HIT_MARGIN = 12;
+            let direct = null;
+            let directScore = Infinity;
+            let near = null;
+            let nearScore = Infinity;
 
             for (let i = 0; i < bodies.length; i++) {
                 const b = bodies[i];
-                if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
+                if (!b || b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
 
-                const lvl = parseInt(b.label);
-                // Патч 4: кликнуть можно любого кота, без ограничения по уровню
+                const lvl = parseInt(b.label, 10);
+                const data = CAT_LEVELS[lvl];
+                if (!data) continue;
+                const r = data.radius > 0 ? data.radius : 1;
 
-                const r = CAT_LEVELS[lvl].radius;
                 const dx = b.position.x - clickX;
                 const dy = b.position.y - clickY;
                 const dist = Math.sqrt(dx * dx + dy * dy);
+                const score = dist / r;
 
-                if (dist <= (r + 6) && dist < minDistance) {
-                    minDistance = dist;
-                    target = b;
+                if (dist <= r) {
+                    if (score < directScore) { directScore = score; direct = b; }
+                } else if (dist <= r + APPROXIMATE_HIT_MARGIN) {
+                    if (score < nearScore) { nearScore = score; near = b; }
                 }
             }
 
-            return target;
+            return direct || near;
         }
 
         function deleteTargetCat(catBody) {
             // Патч 4: удаление выбранного кота с эффектом, режим сразу закрывается
+            if (!catBody || !engine || !engine.world) return;
             createMergeExplosion(catBody.position.x, catBody.position.y, true);
             playSound('drop', 1.0, 1.5);
             Composite.remove(engine.world, catBody);
