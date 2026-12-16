@@ -71,7 +71,7 @@
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: start;
-            gap: 1rem;
+            gap: 0.75rem;
             margin-bottom: 25px;
             z-index: 10;
         }
@@ -117,10 +117,44 @@
         .center-controls {
             justify-self: center;
             display: flex;
+            flex-direction: column;
             gap: 8px;
             align-items: center;
             justify-content: center;
-            margin-top: 18px;
+            margin-top: 14px;
+        }
+
+        /* Патч 4: ряд бустеров в HUD (Метёлка + Встряхнуть) */
+        .booster-panel {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Патч 4: индикация опасности — мягкое свечение рамки стакана */
+        #game-container.danger {
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5),
+                        0 10px 20px rgba(0, 0, 0, 0.3),
+                        0 0 0 3px rgba(214, 48, 49, 0.30),
+                        0 0 22px 6px rgba(214, 48, 49, 0.30);
+        }
+
+        /* Патч 4: визуальная тряска стакана при бустере «Встряхнуть» */
+        @keyframes shakeFieldWobble {
+            0%   { transform: translate(0, 0); }
+            12%  { transform: translate(-4px, 2px); }
+            25%  { transform: translate(4px, -2px); }
+            37%  { transform: translate(-3px, -1px); }
+            50%  { transform: translate(3px, 2px); }
+            62%  { transform: translate(-2px, 1px); }
+            75%  { transform: translate(2px, -1px); }
+            87%  { transform: translate(-1px, 0); }
+            100% { transform: translate(0, 0); }
+        }
+
+        #game-container.shaking {
+            animation: shakeFieldWobble 0.24s linear 0s 5;
         }
 
         .btn-ctrl {
@@ -717,6 +751,16 @@
                 height: 64px;
             }
 
+            /* Патч 4: два бустера в ряд — 66 логических px (>=45 CSS px при scale ~0.69 на 360x640) */
+            .booster-panel .btn-ctrl {
+                width: 66px;
+                height: 66px;
+            }
+
+            .booster-panel {
+                gap: 4px;
+            }
+
             .center-controls {
                 gap: 6px;
                 margin-top: 10px;
@@ -749,7 +793,8 @@
             .merge-star,
             .epic-flash,
             .warning-text,
-            #target-mode-banner {
+            #target-mode-banner,
+            #game-container.shaking {
                 animation: none;
             }
         }
@@ -775,11 +820,18 @@
                     </svg>
                 </button>
 
-                <!-- Бустер с подтверждением просмотра видео и бейджиком 1/1 -->
-                <button id="btn-undo-booster" class="solid-panel btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать котика (1 раз за игру)" aria-label="Убрать котика (1 раз за игру)">
-                    <span class="booster-icon">🧹</span>
-                    <span id="booster-badge-count" class="booster-badge">1/1</span>
-                </button>
+                <!-- Патч 4: панель бустеров — Метёлка + Встряхнуть -->
+                <div class="booster-panel">
+                    <button id="btn-undo-booster" class="solid-panel btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать любого котика (1 раз за игру)" aria-label="Убрать любого котика (1 раз за игру)">
+                        <span class="booster-icon">🧹</span>
+                        <span id="booster-badge-count" class="booster-badge">1/1</span>
+                    </button>
+
+                    <button id="btn-shake-booster" class="solid-panel btn-ctrl booster-btn" onclick="openShakeModal(event)" title="Встряхнуть стакан (1 раз за игру)" aria-label="Встряхнуть стакан (1 раз за игру)">
+                        <span class="booster-icon">🫨</span>
+                        <span id="shake-badge-count" class="booster-badge">1/1</span>
+                    </button>
+                </div>
             </div>
 
             <div class="solid-panel next-box-container">
@@ -828,7 +880,7 @@
                 <div class="menu-content">
                     <h2 id="i18n-booster-title">Бустер «Метёлка»</h2>
                     <p id="i18n-booster-desc" style="font-size: 16px; margin: 4px 0 10px 0; color: #5D4037; line-height: 1.4;">
-                        Посмотрите короткое видео, чтобы убрать до 3 котиков (ур. 1–4)?
+                        Посмотрите короткое видео, чтобы убрать любого 1 котика с поля?
                     </p>
                     <button class="menu-btn btn-reward" id="btn-confirm-booster" onclick="confirmBoosterAd(event)">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -837,6 +889,23 @@
                         <span id="i18n-booster-watch">Смотреть (Реклама)</span>
                     </button>
                     <button class="menu-btn btn-secondary" id="i18n-booster-cancel" onclick="closeBoosterModal(event)">Отмена</button>
+                </div>
+            </div>
+
+            <!-- Патч 4: подтверждение бустера «Встряхнуть стакан» (только через Reward Video) -->
+            <div id="shake-modal" class="modal-overlay">
+                <div class="menu-content">
+                    <h2 id="i18n-shake-title">Бустер «Встряхнуть стакан»</h2>
+                    <p id="i18n-shake-desc" style="font-size: 16px; margin: 4px 0 10px 0; color: #5D4037; line-height: 1.4;">
+                        Посмотрите короткое видео, чтобы встряхнуть стакан и перетряхнуть всех котов?
+                    </p>
+                    <button class="menu-btn btn-reward" id="btn-confirm-shake" onclick="confirmShakeAd(event)">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        <span id="i18n-shake-watch">Смотреть (Реклама)</span>
+                    </button>
+                    <button class="menu-btn btn-secondary" id="i18n-shake-cancel" onclick="closeShakeModal(event)">Отмена</button>
                 </div>
             </div>
             
@@ -912,12 +981,20 @@
                 lb_empty: "Нет данных",
                 lb_error: "Ошибка загрузки данных",
                 save: "СПАСТИСЬ (ВИДЕО)",
-                undo_title: "Убрать котика (1 раз за игру)",
-                target_prompt: "Убери до 3 котиков (осталось: {n})",
-                target_empty: "Нет подходящих котиков (ур. 1-4)!",
+                undo_title: "Убрать любого котика (1 раз за игру)",
+                target_prompt: "Нажми на котика, которого хочешь убрать",
+                target_empty: "На поле нет котов для удаления!",
                 booster_title: "БУСТЕР «МЕТЁЛКА»",
-                booster_desc: "Посмотрите короткое видео, чтобы убрать до 3 котиков (ур. 1–4)?",
+                booster_desc: "Посмотрите короткое видео, чтобы убрать любого 1 котика с поля?",
                 booster_watch: "СМОТРЕТЬ (РЕКЛАМА)",
+                booster_aria: "Убрать любого котика (1 раз за игру)",
+                shake_title: "БУСТЕР «ВСТРЯХНУТЬ СТАКАН»",
+                shake_desc: "Посмотрите короткое видео, чтобы мягко встряхнуть стакан?",
+                shake_watch: "СМОТРЕТЬ (РЕКЛАМА)",
+                shake_aria: "Встряхнуть стакан (1 раз за игру)",
+                shake_empty: "Стакан пуст — встряхивать нечего!",
+                shake_used: "Бустер «Встряхнуть» уже использован!",
+                combo_prefix: "x",
                 cancel: "ОТМЕНА",
                 settings_title: "Настройки",
                 target_done: "Готово",
@@ -948,12 +1025,20 @@
                 lb_empty: "No data",
                 lb_error: "Failed to load data",
                 save: "RESCUE (AD)",
-                undo_title: "Remove cat (1 per game)",
-                target_prompt: "Remove up to 3 cats ({n} left)",
-                target_empty: "No eligible cats (lv. 1-4)!",
+                undo_title: "Remove any cat (1 per game)",
+                target_prompt: "Tap the cat you want to remove",
+                target_empty: "No cats to remove on the field!",
                 booster_title: "BROOM BOOSTER",
-                booster_desc: "Watch a short video to remove up to 3 cats (lv. 1–4)?",
+                booster_desc: "Watch a short video to remove any 1 cat from the field?",
                 booster_watch: "WATCH (AD)",
+                booster_aria: "Remove any cat (1 per game)",
+                shake_title: "SHAKE THE JAR BOOSTER",
+                shake_desc: "Watch a short video to gently shake the jar?",
+                shake_watch: "WATCH (AD)",
+                shake_aria: "Shake the jar (1 per game)",
+                shake_empty: "The jar is empty — nothing to shake!",
+                shake_used: "The Shake booster has already been used!",
+                combo_prefix: "x",
                 cancel: "CANCEL",
                 settings_title: "Settings",
                 target_done: "Done",
@@ -984,12 +1069,20 @@
                 lb_empty: "Veri yok",
                 lb_error: "Veriler yüklenemedi",
                 save: "KURTAR (VİDEO)",
-                undo_title: "Kediyi kaldır (oyunda 1 kez)",
-                target_prompt: "En fazla 3 kedi kaldır (kalan: {n})",
-                target_empty: "Uygun kedi yok (sv. 1-4)!",
+                undo_title: "Herhangi bir kediyi kaldır (oyunda 1 kez)",
+                target_prompt: "Kaldırmak istediğin kediye dokun",
+                target_empty: "Kaldırılacak kedi yok!",
                 booster_title: "SÜPÜRGE GÜÇLENDİRİCİ",
-                booster_desc: "En fazla 3 kedi (sv. 1–4) kaldırmak için kısa bir video izlemek ister misiniz?",
+                booster_desc: "Sahadan herhangi bir 1 kediyi kaldırmak için kısa bir video izlemek ister misiniz?",
                 booster_watch: "İZLE (REKLAM)",
+                booster_aria: "Herhangi bir kediyi kaldır (oyunda 1 kez)",
+                shake_title: "KAVANOZU SALLAMA GÜÇLENDİRİCİ",
+                shake_desc: "Kavanozu nazikçe sallamak için kısa bir video izlemek ister misiniz?",
+                shake_watch: "İZLE (REKLAM)",
+                shake_aria: "Kavanozu salla (oyunda 1 kez)",
+                shake_empty: "Kavanoz boş — sallanacak bir şey yok!",
+                shake_used: "Sallama güçlendiricisi zaten kullanıldı!",
+                combo_prefix: "x",
                 cancel: "İPTAL",
                 settings_title: "Ayarlar",
                 target_done: "Tamam",
@@ -1084,9 +1177,28 @@
 
             const undoBtn = document.getElementById('btn-undo-booster');
             if (undoBtn) {
-                undoBtn.title = t.undo_title;
-                undoBtn.setAttribute('aria-label', t.undo_title);
+                undoBtn.title = t.booster_aria || t.undo_title;
+                undoBtn.setAttribute('aria-label', t.booster_aria || t.undo_title);
             }
+
+            // Патч 4: бустер «Встряхнуть стакан»
+            const shakeBtn = document.getElementById('btn-shake-booster');
+            if (shakeBtn) {
+                shakeBtn.title = t.shake_aria;
+                shakeBtn.setAttribute('aria-label', t.shake_aria);
+            }
+
+            const shTitle = document.getElementById('i18n-shake-title');
+            if (shTitle) shTitle.innerText = t.shake_title;
+
+            const shDesc = document.getElementById('i18n-shake-desc');
+            if (shDesc) shDesc.innerText = t.shake_desc;
+
+            const shWatch = document.getElementById('i18n-shake-watch');
+            if (shWatch) shWatch.innerText = t.shake_watch;
+
+            const shCancel = document.getElementById('i18n-shake-cancel');
+            if (shCancel) shCancel.innerText = t.cancel;
 
             const loadingEl = document.getElementById('i18n-loading');
             if (loadingEl) loadingEl.innerText = t.loading;
@@ -1329,6 +1441,7 @@
                 nextCat: nextCatLevel,
                 hasRevived: !!hasRevivedThisGame,
                 hasUsedBooster: !!hasUsedBoosterThisGame,
+                hasUsedShake: !!hasUsedShakeThisGame,
                 cats: cats
             };
         }
@@ -1453,6 +1566,8 @@
             }
             hasRevivedThisGame = !!st.hasRevived;
             hasUsedBoosterThisGame = !!st.hasUsedBooster;
+            // Патч 4: обратная совместимость — у старых сейвов поля нет
+            hasUsedShakeThisGame = !!st.hasUsedShake;
             isWarningActive = false;
             warningStartTime = 0;
 
@@ -1522,6 +1637,23 @@
                         badge.classList.remove('used');
                     }
                     if (boosterBtn) boosterBtn.classList.remove('disabled');
+                }
+
+                // Патч 4: состояние кнопки «Встряхнуть стакан»
+                const shakeBadge = document.getElementById('shake-badge-count');
+                const shakeBtn = document.getElementById('btn-shake-booster');
+                if (hasUsedShakeThisGame) {
+                    if (shakeBadge) {
+                        shakeBadge.innerText = '0/1';
+                        shakeBadge.classList.add('used');
+                    }
+                    if (shakeBtn) shakeBtn.classList.add('disabled');
+                } else {
+                    if (shakeBadge) {
+                        shakeBadge.innerText = '1/1';
+                        shakeBadge.classList.remove('used');
+                    }
+                    if (shakeBtn) shakeBtn.classList.remove('disabled');
                 }
             } catch (e) {}
         }
@@ -1624,6 +1756,7 @@
                 const el = document.getElementById(id);
                 return !!el && el.style.display === 'flex';
             };
+            if (shown('shake-modal')) { e.preventDefault(); closeShakeModal(); return; }
             if (shown('booster-modal')) { e.preventDefault(); closeBoosterModal(); return; }
             if (shown('leaderboard-modal')) { e.preventDefault(); closeLeaderboard(); return; }
             if (shown('settings-modal')) { e.preventDefault(); closeSettings(); return; }
@@ -1691,12 +1824,19 @@
         let isWarningActive = false;
         let lastInputX = GAME_WIDTH / 2;
         let mergeAnimations = [];
+        let floatingTexts = [];   // Патч 4: всплывающие очки/комбо на Canvas
 
         let comboCount = 0;
         let lastMergeTime = 0;
         let isTargetModeActive = false;
         let targetRemovalsLeft = 3;
         let hasUsedBoosterThisGame = false;
+        let hasUsedShakeThisGame = false;   // Патч 4: бустер «Встряхнуть стакан»
+        let isShakeModalOpen = false;
+        let isShaking = false;              // Патч 4: идёт анимация встряски
+        let shakeStartTime = 0;
+        let shakeEndTime = 0;
+        let shakeNextImpulseTime = 0;
         let animationFrameId = null;
 
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1875,6 +2015,10 @@
         }
 
         function init() {
+            // Патч 4: язык применяем сразу на старте (в т.ч. при ?lang= и живом SDK),
+            // иначе локализация модалок остаётся в HTML-значениях по умолчанию.
+            try { setLanguage(detectInitialLanguage()); } catch (e) {}
+
             setupPhysicsWorld();
             resizeApp();
             window.addEventListener('resize', resizeApp);
@@ -2215,8 +2359,89 @@
             
             Matter.Body.setMass(body, 10);
             body.createdAt = Date.now(); 
-            body.hasCollided = false; 
+            body.hasCollided = false;
+
+            // ===== Патч 4: визуальная желеобразная деформация (только слой рендера) =====
+            // Пружина-осциллятор вдоль оси удара/контакта (jiggleAngle)
+            body.jiggle = 0;          // текущая деформация (доля, + = сжатие по оси)
+            body.jiggleVel = 0;       // скорость пружины
+            body.jiggleAngle = 0;     // ось контакта, радианы
+            body.weightSquish = 0;    // плавное приплющивание под весом (0..0.085)
             return body;
+        }
+
+        // ===== Патч 4: пружина «водяного шарика» для тел котов =====
+        // Настраиваемые константы осциллятора (жёсткость/демпфирование/порог)
+        const JIGGLE_STIFFNESS = 190;      // жёсткость пружины
+        const JIGGLE_DAMPING = 11.5;       // демпфирование (затухание)
+        const JIGGLE_EPS = 0.001;          // порог обнуления микрозначений
+        const JIGGLE_MIN_SPEED = 1.6;      // ниже этой скорости удара пружину не дёргаем
+        const JIGGLE_MAX = 0.22;           // ограничение амплитуды деформации
+        const WEIGHT_SQUISH_MAX = 0.085;   // максимальное приплющивание под весом (8.5%)
+
+        function isCatBody(b) {
+            return !!b && !b.isStatic && b !== activeDropper && !isNaN(parseInt(b.label));
+        }
+
+        // Импульс пружины от столкновения: нормаль контакта + относительная скорость
+        function applyCollisionJiggle(pairA, pairB) {
+            let cx = 0, cy = 0, relSpeed = 0;
+            // Нормаль: центры тел (устойчиво и без доступа к pair.collision)
+            const ax = pairA.position.x, ay = pairA.position.y;
+            const bx = pairB.position.x, by = pairB.position.y;
+            let nx = bx - ax, ny = by - ay;
+            const len = Math.sqrt(nx * nx + ny * ny) || 1;
+            nx /= len; ny /= len;
+
+            const vax = pairA.velocity ? pairA.velocity.x : 0;
+            const vay = pairA.velocity ? pairA.velocity.y : 0;
+            const vbx = pairB.velocity ? pairB.velocity.x : 0;
+            const vby = pairB.velocity ? pairB.velocity.y : 0;
+            relSpeed = Math.abs((vbx - vax) * nx + (vby - vay) * ny);
+
+            if (relSpeed < JIGGLE_MIN_SPEED) return;
+
+            // Мягкая нормировка силы удара: даже слабый тычок даёт заметное «желе»
+            const strength = Math.min(1, relSpeed / 10);
+            const amp = 0.16 + 0.20 * strength;
+
+            const kick = (body, sign) => {
+                if (!isCatBody(body)) return;
+                // Ось деформации совпадает с нормалью контакта (с учётом стороны тела)
+                const ang = Math.atan2(ny * sign, nx * sign);
+                body.jiggleAngle = ang;
+                // Импульс скорости пружины ограничен сверху
+                body.jiggleVel += amp * 34;
+                if (body.jiggleVel > 34) body.jiggleVel = 34;
+                if (body.jiggleVel < -34) body.jiggleVel = -34;
+            };
+
+            kick(pairA, 1);
+            kick(pairB, -1);
+        }
+
+        // Импульс слияния: «поп» новому коту + радиальная волна по соседям
+        function applyMergeJiggle(newCat, midX, midY, newRadius) {
+            if (isCatBody(newCat)) {
+                newCat.jiggle = 0;
+                newCat.jiggleVel = 24;          // выразительный упругий «поп»
+                newCat.jiggleAngle = -Math.PI / 2; // вертикальное сжатие-растяжение
+            }
+            const bodies = Composite.allBodies(engine.world);
+            const maxDist = newRadius * 2.5;
+            for (let i = 0; i < bodies.length; i++) {
+                const b = bodies[i];
+                if (b === newCat || !isCatBody(b)) continue;
+                const dx = b.position.x - midX;
+                const dy = b.position.y - midY;
+                const d = Math.sqrt(dx * dx + dy * dy);
+                if (d > maxDist || d < 0.001) continue;
+                const falloff = 1 - (d / maxDist); // 1 у центра, 0 на границе
+                const nx = dx / d, ny = dy / d;
+                b.jiggleAngle = Math.atan2(ny, nx);
+                b.jiggleVel += (6 + 12 * falloff);
+                if (b.jiggleVel > 22) b.jiggleVel = 22;
+            }
         }
 
         function setupCollisions() {
@@ -2233,6 +2458,9 @@
 
                     if (!bodyA.isStatic) bodyA.hasCollided = true;
                     if (!bodyB.isStatic) bodyB.hasCollided = true;
+
+                    // Патч 4: передаём импульс удара в визуальную пружину (по нормали контакта)
+                    applyCollisionJiggle(bodyA, bodyB);
 
                     if (bodyA.isStatic || bodyB.isStatic) continue;
                     
@@ -2276,10 +2504,20 @@
                                 Matter.Body.setAngularVelocity(newCat, mergeAngularVelocity);
                             }
                             Composite.add(engine.world, newCat);
+                            // Патч 4: упругий «поп» новому коту + волна колебаний по куче
+                            applyMergeJiggle(newCat, midX, midY, CAT_LEVELS[newLevel].radius);
                             // Патч 3: фиксируем открытие нового вида (тост + полоса эволюции)
                             markCatDiscovered(newLevel);
 
                             updateScore(gainedPoints);
+                            // Патч 4: всплывающие очки и бейдж комбо прямо на Canvas
+                            const comboPrefix = (translations[currentLang] && translations[currentLang].combo_prefix) || 'x';
+                            if (gainedPoints > 0) {
+                                spawnFloatingText(midX, midY - 12, '+' + gainedPoints, false);
+                            }
+                            if (comboCount >= 1) {
+                                spawnFloatingText(midX, midY - 40, comboPrefix + (comboCount + 1), true);
+                            }
                             createMergeExplosion(midX, midY, newLevel === CAT_LEVELS.length - 1);
 
                             // Короткая визуальная анимация слияния (два старых спрайта сходятся в центр)
@@ -2320,6 +2558,51 @@
             });
         }
 
+        // ===== Патч 4: всплывающие очки и комбо (лёгкий массив, без shadowBlur) =====
+        function spawnFloatingText(x, y, text, isCombo) {
+            floatingTexts.push({
+                x: x, y: y, text: String(text),
+                isCombo: !!isCombo,
+                startTime: Date.now(),
+                duration: isCombo ? 900 : 720
+            });
+            if (floatingTexts.length > 20) floatingTexts.shift();
+        }
+
+        function updateFloatingTexts(now) {
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                if (now - floatingTexts[i].startTime >= floatingTexts[i].duration) {
+                    floatingTexts.splice(i, 1);
+                }
+            }
+        }
+
+        function drawFloatingTexts(ctx, now) {
+            if (!floatingTexts.length) return;
+            const t = translations[currentLang] || translations.ru;
+            for (let i = 0; i < floatingTexts.length; i++) {
+                const f = floatingTexts[i];
+                const p = (now - f.startTime) / f.duration;
+                if (p < 0 || p > 1) continue;
+                const alpha = p < 0.65 ? 1 : (1 - (p - 0.65) / 0.35);
+                const rise = (f.isCombo ? 34 : 28) * (1 - Math.pow(1 - p, 2));
+                const y = f.y - rise;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = f.isCombo
+                    ? '900 22px "Segoe UI", Tahoma, sans-serif'
+                    : '900 18px "Segoe UI", Tahoma, sans-serif';
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'rgba(74, 63, 53, 0.85)';
+                ctx.strokeText(f.text, f.x, y);
+                ctx.fillStyle = f.isCombo ? '#FFD54F' : '#FFFFFF';
+                ctx.fillText(f.text, f.x, y);
+                ctx.restore();
+            }
+        }
+
         function updateScore(points) {
             currentScore += points;
             const scoreEl = document.getElementById('score-val');
@@ -2353,6 +2636,8 @@
         function updateGameLogic() {
             if (isGameOver) return;
             const now = Date.now();
+            // Патч 4: шаг интегрирования пружины (фиксированный, как у физики)
+            const JIGGLE_DT = 1 / 60;
 
             // Только визуальные анимации: тела создаются мгновенно в collisionStart,
             // здесь лишь доигрывается схлопывание двух старых спрайтов.
@@ -2378,6 +2663,55 @@
             if (lostBodies.length > 0) {
                 Composite.remove(engine.world, lostBodies);
             }
+
+            // ===== Патч 4: обновление визуальной пружины и приплющивания под весом =====
+            for (let i = 0; i < bodies.length; i++) {
+                const body = bodies[i];
+                if (body.isStatic || isNaN(parseInt(body.label)) || body === activeDropper) continue;
+
+                // 1) Затухающий гармонический осциллятор: jiggle'' = -k*jiggle - c*jiggleVel
+                if (body.jiggle !== undefined) {
+                    const acc = -JIGGLE_STIFFNESS * body.jiggle - JIGGLE_DAMPING * body.jiggleVel;
+                    body.jiggleVel += acc * JIGGLE_DT;
+                    body.jiggle += body.jiggleVel * JIGGLE_DT;
+
+                    if (body.jiggle > JIGGLE_MAX) { body.jiggle = JIGGLE_MAX; body.jiggleVel *= -0.5; }
+                    if (body.jiggle < -JIGGLE_MAX) { body.jiggle = -JIGGLE_MAX; body.jiggleVel *= -0.5; }
+
+                    // Покой: обнуляем микрозначения, чтобы не тратить CPU
+                    if (Math.abs(body.jiggle) < JIGGLE_EPS && Math.abs(body.jiggleVel) < JIGGLE_EPS) {
+                        body.jiggle = 0;
+                        body.jiggleVel = 0;
+                    }
+                    if (!isFinite(body.jiggle)) { body.jiggle = 0; body.jiggleVel = 0; }
+                }
+
+                // 2) Приплющивание под весом: если над котом лежит другой кот вплотную
+                if (body.hasCollided) {
+                    const rA = CAT_LEVELS[parseInt(body.label)].radius;
+                    let pressed = false;
+                    for (let j = 0; j < bodies.length; j++) {
+                        const other = bodies[j];
+                        if (other === body || other.isStatic || other === activeDropper) continue;
+                        if (isNaN(parseInt(other.label))) continue;
+                        const rB = CAT_LEVELS[parseInt(other.label)].radius;
+                        const dx = other.position.x - body.position.x;
+                        const dy = other.position.y - body.position.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        // сосед вплотную и центр соседа выше (dy < 0 — экранная ось Y вниз)
+                        if (dist < (rA + rB + 6) && dy < 0) { pressed = true; break; }
+                    }
+                    const target = pressed ? WEIGHT_SQUISH_MAX : 0;
+                    // Плавное подмешивание (инерция 0.12 за шаг)
+                    body.weightSquish += (target - body.weightSquish) * 0.12;
+                    if (body.weightSquish < 0.0005) body.weightSquish = 0;
+                    if (body.weightSquish > WEIGHT_SQUISH_MAX) body.weightSquish = WEIGHT_SQUISH_MAX;
+                }
+            }
+
+            // ===== Патч 4: всплывающие очки/комбо и бустер встряски =====
+            updateFloatingTexts(now);
+            updateShakeField(now);
 
             let anyBodyOverLine = false;
 
@@ -2591,19 +2925,17 @@
             if (event) event.stopPropagation();
             if (isGameOver || isPaused || isTargetModeActive || hasUsedBoosterThisGame) return;
 
+            // Патч 4: «Метёлка» удаляет ЛЮБОГО 1 кота, пока поле не пустое
             const bodies = Composite.allBodies(engine.world);
-            let hasEligibleCats = false;
+            let hasAnyCat = false;
             for (let b of bodies) {
                 if (!b.isStatic && b !== activeDropper && !isNaN(parseInt(b.label))) {
-                    const lvl = parseInt(b.label);
-                    if (lvl >= 0 && lvl <= 3) {
-                        hasEligibleCats = true;
-                        break;
-                    }
+                    hasAnyCat = true;
+                    break;
                 }
             }
             
-            if (!hasEligibleCats) {
+            if (!hasAnyCat) {
                 const t = translations[currentLang];
                 alertPromptBanner(t.target_empty);
                 return;
@@ -2662,6 +2994,180 @@
             });
         }
 
+        // ===== Патч 4: бустер «Встряхнуть стакан» (rewarded) =====
+        const SHAKE_DURATION_MS = 1200;
+
+        function openShakeModal(event) {
+            if (event) event.stopPropagation();
+            if (isGameOver || isPaused || isTargetModeActive || isShaking) return;
+
+            const t = translations[currentLang] || translations.ru;
+            if (hasUsedShakeThisGame) {
+                alertPromptBanner(t.shake_used);
+                return;
+            }
+
+            // Есть ли что встряхивать
+            const bodies = Composite.allBodies(engine.world);
+            let hasAnyCat = false;
+            for (let b of bodies) {
+                if (!b.isStatic && b !== activeDropper && !isNaN(parseInt(b.label))) {
+                    hasAnyCat = true;
+                    break;
+                }
+            }
+            if (!hasAnyCat) {
+                alertPromptBanner(t.shake_empty);
+                return;
+            }
+
+            isPaused = true;
+            notifyGameplayStop();
+            syncRenderLoopToGameState();
+            isShakeModalOpen = true;
+            document.getElementById('shake-modal').style.display = 'flex';
+        }
+
+        function closeShakeModal(event) {
+            if (event) event.stopPropagation();
+            isShakeModalOpen = false;
+            document.getElementById('shake-modal').style.display = 'none';
+            isPaused = false;
+            notifyGameplayStart();
+            syncRenderLoopToGameState();
+        }
+
+        function confirmShakeAd(event) {
+            if (event) event.stopPropagation();
+            isShakeModalOpen = false;
+            document.getElementById('shake-modal').style.display = 'none';
+
+            // Офлайн-режим (вне площадки): выдаём бустер сразу — как в confirmBoosterAd
+            if (!ysdk || !ysdk.adv) {
+                console.log("Реклама не поддерживается локально — запускаем встряску для теста");
+                markShakeUsed();
+                isPaused = false;
+                syncRenderLoopToGameState();
+                startShakeField();
+                notifyGameplayStart();
+                return;
+            }
+
+            notifyGameplayStop();
+            ysdk.adv.showRewardedVideo({
+                callbacks: {
+                    onOpen: () => {
+                        beginAdBreak();
+                        isPaused = true;
+                    },
+                    onRewarded: () => {
+                        markShakeUsed();
+                        isPaused = false;
+                        syncRenderLoopToGameState();
+                        startShakeField();
+                    },
+                    onClose: () => {
+                        endAdBreak();
+                        isPaused = false;
+                        resumeGameplayIfAllowed();
+                    },
+                    onError: (e) => {
+                        console.log('Ошибка rewarded рекламы встряски', e);
+                        endAdBreak();
+                        isPaused = false;
+                        resumeGameplayIfAllowed();
+                    }
+                }
+            });
+        }
+
+        function markShakeUsed() {
+            hasUsedShakeThisGame = true;
+            try {
+                const badge = document.getElementById('shake-badge-count');
+                const btn = document.getElementById('btn-shake-booster');
+                if (badge) { badge.innerText = '0/1'; badge.classList.add('used'); }
+                if (btn) btn.classList.add('disabled');
+            } catch (e) {}
+        }
+
+        function startShakeField() {
+            if (isGameOver || isShaking) return;
+            const now = Date.now();
+            isShaking = true;
+            shakeStartTime = now;
+            shakeEndTime = now + SHAKE_DURATION_MS;
+            shakeNextImpulseTime = now;
+            // Визуальная тряска контейнера
+            try {
+                const gc = document.getElementById('game-container');
+                if (gc) {
+                    gc.classList.remove('shaking');
+                    void gc.offsetWidth;
+                    gc.classList.add('shaking');
+                }
+            } catch (e) {}
+            shakeFieldImpulse(now);
+            // Временная фора котам, чтобы встряска не вызвала ложный Game Over
+            const bodies = Composite.allBodies(engine.world);
+            for (let i = 0; i < bodies.length; i++) {
+                const b = bodies[i];
+                if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
+                b.createdAt = now + SHAKE_DURATION_MS + 900;
+                isWarningActive = false;
+                warningStartTime = 0;
+                const w = document.getElementById('warning-screen');
+                if (w) w.style.display = 'none';
+            }
+        }
+
+        function shakeFieldImpulse(now) {
+            const bodies = Composite.allBodies(engine.world);
+            const phase = Math.sin((now - shakeStartTime) / 130);
+            for (let i = 0; i < bodies.length; i++) {
+                const b = bodies[i];
+                if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
+                // Аккуратные ограниченные импульсы скорости
+                const vx = (phase * 2.2) + (Math.random() - 0.5) * 1.4;
+                const vy = -Math.abs(Math.random() * 1.6) - 0.4;
+                let nvx = (b.velocity.x * 0.6) + vx * 0.55;
+                let nvy = (b.velocity.y * 0.7) + vy * 0.5;
+                nvx = Math.max(-4.5, Math.min(4.5, nvx));
+                nvy = Math.max(-5.5, Math.min(5.5, nvy));
+                Matter.Body.setVelocity(b, { x: nvx, y: nvy });
+
+                // Сильный импульс пружин — коты дрожат как желе
+                b.jiggleAngle = Math.random() * Math.PI * 2;
+                b.jiggleVel += (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 12);
+                if (b.jiggleVel > 24) b.jiggleVel = 24;
+                if (b.jiggleVel < -24) b.jiggleVel = -24;
+            }
+        }
+
+        function updateShakeField(now) {
+            if (!isShaking) return;
+            if (now - shakeNextImpulseTime >= 60) {
+                shakeNextImpulseTime = now;
+                shakeFieldImpulse(now);
+            }
+            if (now >= shakeEndTime) {
+                isShaking = false;
+                try {
+                    const gc = document.getElementById('game-container');
+                    if (gc) gc.classList.remove('shaking');
+                } catch (e) {}
+                // Гарантированно возвращаем котам «возраст» и сохраняем поле
+                const bodies = Composite.allBodies(engine.world);
+                for (let i = 0; i < bodies.length; i++) {
+                    const b = bodies[i];
+                    if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
+                    if (b.createdAt > now) b.createdAt = now;
+                }
+                saveFieldStateNow();
+                scheduleCloudSave();
+            }
+        }
+
         function markBoosterUsed() {
             hasUsedBoosterThisGame = true;
             const badge = document.getElementById('booster-badge-count');
@@ -2676,7 +3182,7 @@
         }
 
         function enableTargetMode() {
-            targetRemovalsLeft = 3;
+            targetRemovalsLeft = 1;  // Патч 4: удаляем ровно одного любого кота
             isTargetModeActive = true;
             updateTargetBannerText();
             document.getElementById('target-mode-banner').style.display = 'flex';
@@ -2737,7 +3243,7 @@
                 if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
 
                 const lvl = parseInt(b.label);
-                if (lvl > 3) continue;
+                // Патч 4: кликнуть можно любого кота, без ограничения по уровню
 
                 const r = CAT_LEVELS[lvl].radius;
                 const dx = b.position.x - clickX;
@@ -2754,38 +3260,23 @@
         }
 
         function deleteTargetCat(catBody) {
+            // Патч 4: удаление выбранного кота с эффектом, режим сразу закрывается
             createMergeExplosion(catBody.position.x, catBody.position.y, true);
             playSound('drop', 1.0, 1.5);
             Composite.remove(engine.world, catBody);
+            // Волна колебаний по соседям от места удаления
+            applyMergeJiggle(null, catBody.position.x, catBody.position.y, 90);
 
             isWarningActive = false;
             const warningEl = document.getElementById('warning-screen');
             if (warningEl) warningEl.style.display = 'none';
 
-            targetRemovalsLeft--;
+            targetRemovalsLeft = 0;
+            cancelTargetMode();
 
-            if (targetRemovalsLeft <= 0) {
-                cancelTargetMode();
-                return;
-            }
-
-            const bodies = Composite.allBodies(engine.world);
-            let hasRemaining = false;
-            for (let b of bodies) {
-                if (!b.isStatic && b !== activeDropper && !isNaN(parseInt(b.label))) {
-                    const lvl = parseInt(b.label);
-                    if (lvl >= 0 && lvl <= 3) {
-                        hasRemaining = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!hasRemaining) {
-                cancelTargetMode();
-            } else {
-                updateTargetBannerText();
-            }
+            // Патч 4: сразу фиксируем поле локально и в облаке
+            saveFieldStateNow();
+            scheduleCloudSave();
         }
 
         // Патч 2: кэш DOM-ссылок — getElementById каждый кадр больше не вызывается
@@ -2795,6 +3286,8 @@
         const domBestVal = document.getElementById('best-val');
         const domWarningScreen = document.getElementById('warning-screen');
         const domWarningTimer = document.getElementById('warning-timer');
+        const domGameContainer = document.getElementById('game-container');
+        let lastDangerState = false;
 
         function customRender() {
             if (!render || !render.context) return;
@@ -2819,26 +3312,42 @@
             const dangerZoneHeight = 140;
             const distToLine = highestCatTopY - gameOverLineY;
 
+            // ===== Патч 4: индикация опасности (белый -> оранжево-красный + пульсация) =====
+            const dangerPulse = 0.82 + 0.18 * Math.sin(now / 180);
+            let dangerLevel = 0;
             if (distToLine < dangerZoneHeight) {
-                const lineOpacity = Math.max(0, Math.min(1, 1 - (distToLine / dangerZoneHeight)));
-                if (lineOpacity > 0.03) {
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.moveTo(0, gameOverLineY);
-                    ctx.lineTo(GAME_WIDTH, gameOverLineY);
-                    ctx.strokeStyle = `rgba(255, 255, 255, ${lineOpacity.toFixed(2)})`;
-                    ctx.lineWidth = 3;
-                    ctx.lineCap = 'round';
+                dangerLevel = Math.max(0, Math.min(1, 1 - (distToLine / dangerZoneHeight)));
+            }
+            if (dangerLevel > 0.03) {
+                const lineOpacity = dangerLevel * dangerPulse;
+                // плавный переход цвета: белый (255,255,255) -> оранжево-красный (255,86,34)
+                const rr = 255;
+                const gg = Math.round(255 - 169 * dangerLevel);
+                const bb = Math.round(255 - 221 * dangerLevel);
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(0, gameOverLineY);
+                ctx.lineTo(GAME_WIDTH, gameOverLineY);
+                ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${lineOpacity.toFixed(2)})`;
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.setLineDash([12, 10]);
+                ctx.stroke();
+                if (lineOpacity > 0.4) {
+                    ctx.lineWidth = 7;
+                    ctx.strokeStyle = `rgba(${rr}, ${gg}, ${bb}, ${(lineOpacity * 0.24).toFixed(2)})`;
                     ctx.setLineDash([12, 10]);
-                    // Патч 2: без ctx.shadowBlur (тяжёлый для GPU) — мягкое свечение даём второй полупрозрачной обводкой
                     ctx.stroke();
-                    if (lineOpacity > 0.5) {
-                        ctx.lineWidth = 7;
-                        ctx.strokeStyle = `rgba(255, 255, 255, ${(lineOpacity * 0.22).toFixed(2)})`;
-                        ctx.setLineDash([12, 10]);
-                        ctx.stroke();
-                    }
-                    ctx.restore();
+                }
+                ctx.restore();
+            }
+            // CSS-класс .danger на контейнере стакана
+            if (domGameContainer) {
+                const needDanger = dangerLevel > 0.25;
+                if (needDanger !== lastDangerState) {
+                    lastDangerState = needDanger;
+                    if (needDanger) domGameContainer.classList.add('danger');
+                    else domGameContainer.classList.remove('danger');
                 }
             }
             
@@ -2848,12 +3357,14 @@
                 const guideX = activeDropper.position.x;
                 const startY = activeDropper.position.y + catRadius;
                 let landingCenterY = FLOOR_Y - catRadius;
+                let landingTargetLevel = -1;   // Патч 4: уровень кота в точке приземления
                 
                 for (let i = 0; i < bodies.length; i++) {
                     const b = bodies[i];
                     if (b === activeDropper || b.isStatic || b.isSensor || isNaN(parseInt(b.label))) continue;
                     
-                    const bRadius = CAT_LEVELS[parseInt(b.label)].radius;
+                    const blvl = parseInt(b.label);
+                    const bRadius = CAT_LEVELS[blvl].radius;
                     const totalR = catRadius + bRadius;
                     const dx = Math.abs(b.position.x - guideX);
                     
@@ -2862,31 +3373,48 @@
                         const contactCenterY = b.position.y - dy;
                         if (contactCenterY > activeDropper.position.y && contactCenterY < landingCenterY) {
                             landingCenterY = contactCenterY;
+                            landingTargetLevel = blvl;
                         }
                     }
                 }
                 
                 const lineEndY = landingCenterY - catRadius;
+                const dropperLevel = parseInt(activeDropper.label);
+                const willMerge = landingTargetLevel === dropperLevel;
 
+                // Патч 4: тонкая полупрозрачная пунктирная направляющая вместо жирной сплошной
                 if (lineEndY > startY) {
                     ctx.save();
                     ctx.beginPath();
-                    ctx.setLineDash([]);
+                    ctx.setLineDash([6, 7]);
                     ctx.moveTo(guideX, startY);
                     ctx.lineTo(guideX, lineEndY);
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = willMerge ? 'rgba(140, 255, 190, 0.65)' : 'rgba(255, 255, 255, 0.55)';
+                    ctx.lineWidth = 1.5;
+                    ctx.lineCap = 'round';
                     ctx.stroke();
                     ctx.restore();
                 }
 
+                // Патч 4: подсветка круга приземления при возможном слиянии
                 ctx.save();
                 ctx.beginPath();
                 ctx.arc(guideX, landingCenterY, catRadius, 0, Math.PI * 2);
-                ctx.lineWidth = 2.5;
                 ctx.setLineDash([5, 5]);
-                ctx.strokeStyle = '#ffffff';
-                ctx.stroke();
+                if (willMerge) {
+                    ctx.lineWidth = 6;
+                    ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(guideX, landingCenterY, catRadius, 0, Math.PI * 2);
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = 'rgba(60, 235, 140, 0.95)';
+                    ctx.stroke();
+                } else {
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.stroke();
+                }
                 ctx.restore();
             }
 
@@ -2897,7 +3425,39 @@
                     if (data.img && data.img.complete && data.img.height > 0) {
                         ctx.save();
                         ctx.translate(body.position.x, body.position.y);
-                        ctx.rotate(body.isStatic ? 0 : body.angle);
+
+                        // ===== Патч 4: желеобразная деформация с сохранением площади =====
+                        let d = 0;          // итоговая деформация вдоль оси jiggleAngle
+                        let jiggleAngle = 0;
+                        let bodyAngle = body.isStatic ? 0 : body.angle;
+
+                        if (!body.isStatic && isFinite(body.jiggle)) {
+                            d = body.jiggle;
+                            jiggleAngle = isFinite(body.jiggleAngle) ? body.jiggleAngle : 0;
+                        }
+                        // Приплющивание под весом — вертикальное сжатие (ось Y)
+                        if (body.weightSquish && isFinite(body.weightSquish) && body.weightSquish > 0) {
+                            // складываем: вертикальное сжатие добавляем как деформацию по оси 90°
+                            if (Math.abs(d) < 1e-6) {
+                                jiggleAngle = Math.PI / 2;
+                                d = body.weightSquish;
+                            } else {
+                                d += body.weightSquish;
+                                jiggleAngle = body.jiggleAngle;
+                            }
+                        }
+
+                        let scaleAlong = 1, scalePerp = 1;
+                        if (Math.abs(d) > 0.0005) {
+                            scaleAlong = Math.min(1.24, Math.max(0.80, 1 - d));
+                            scalePerp = Math.min(1.24, Math.max(0.80, 1 / scaleAlong));
+                            ctx.rotate(jiggleAngle);
+                            ctx.scale(scaleAlong, scalePerp);
+                            // ВАЖНО: канвасные оси не flip — отрисовка идёт без смещения от центра
+                            ctx.rotate(bodyAngle - jiggleAngle);
+                        } else {
+                            ctx.rotate(bodyAngle);
+                        }
                         
                         let popScale = 1;
                         if (body.isMergeResult) {
@@ -2926,6 +3486,8 @@
             }
 
 
+            drawFloatingTexts(ctx, now);
+
             if (domOverlayCanvas && isTargetModeActive) {
                 domOverlayCanvas.style.display = 'block';
                 const oCtx = domOverlayCanvas.getContext('2d');
@@ -2940,7 +3502,7 @@
                 oCtx.scale(APP_DPR, APP_DPR);
 
                 for (let body of bodies) {
-                    if (body !== activeDropper && !body.isStatic && !isNaN(parseInt(body.label)) && parseInt(body.label) <= 3) {
+                    if (body !== activeDropper && !body.isStatic && !isNaN(parseInt(body.label))) {
                         const data = CAT_LEVELS[body.label];
                         const pulse = 1 + Math.sin(now / 140) * 0.09;
                         const r = data.radius * pulse + 3;
@@ -3036,7 +3598,7 @@
             glow.style.top = `${y}px`;
             canvasWrapper.appendChild(glow);
             
-            const starsCount = isMax ? 12 : 4;
+            const starsCount = isMax ? 6 : 2;  // Патч 4: меньше тяжёлых DOM-частиц на мобилках
             const distanceMult = isMax ? 2.5 : 1.0;
             
             for (let i = 0; i < starsCount; i++) {
@@ -3153,7 +3715,11 @@
             isGameOver = false;
             hasRevivedThisGame = false;
             hasUsedBoosterThisGame = false;
+            hasUsedShakeThisGame = false;
+            isShaking = false;
+            isShakeModalOpen = false;
             isTargetModeActive = false;
+            floatingTexts = [];
 
             // Патч 3: новая партия — сбрасываем сейв поля, рекорд партии и флаг первого броска
             clearFieldState();
@@ -3164,6 +3730,11 @@
             
             document.getElementById('target-mode-banner').style.display = 'none';
             document.getElementById('booster-modal').style.display = 'none';
+            const shakeModalEl = document.getElementById('shake-modal');
+            if (shakeModalEl) shakeModalEl.style.display = 'none';
+            const gcReset = document.getElementById('game-container');
+            if (gcReset) gcReset.classList.remove('shaking', 'danger');
+            lastDangerState = false;
             const overlay = document.getElementById('target-overlay-canvas');
             if (overlay) {
                 overlay.style.display = 'none';
@@ -3179,6 +3750,16 @@
             if (boosterBadge) {
                 boosterBadge.innerText = "1/1";
                 boosterBadge.classList.remove('used');
+            }
+            const shakeBtnR = document.getElementById('btn-shake-booster');
+            const shakeBadgeR = document.getElementById('shake-badge-count');
+            if (shakeBtnR) {
+                shakeBtnR.style.display = 'flex';
+                shakeBtnR.classList.remove('disabled');
+            }
+            if (shakeBadgeR) {
+                shakeBadgeR.innerText = "1/1";
+                shakeBadgeR.classList.remove('used');
             }
             
             document.getElementById('settings-modal').style.display = 'none';
