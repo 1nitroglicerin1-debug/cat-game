@@ -1,0 +1,7 @@
+# Сборки под Яндекс Игры
+*.zip
+*.bak*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

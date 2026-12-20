@@ -529,6 +529,178 @@
             background: #FFF5EB;
         }
 
+        /* ===== Патч 4.9: ежедневная награда и галерея коллекции ===== */
+        .daily-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            width: 100%;
+            margin-bottom: 4px;
+        }
+
+        .daily-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 7px 2px;
+            border-radius: 10px;
+            background: rgba(196, 138, 94, 0.16);
+            border: 2px solid rgba(196, 138, 94, 0.35);
+            color: #5D4037;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        .daily-cell .daily-cell-day {
+            font-size: 10px;
+            opacity: 0.75;
+        }
+
+        .daily-cell .daily-cell-val {
+            font-size: 13px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .daily-cell.done {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(5, 150, 105, 0.55);
+            color: #059669;
+        }
+
+        .daily-cell.today {
+            background: #FFF3E0;
+            border-color: #D35400;
+            color: #D35400;
+            box-shadow: 0 0 0 2px rgba(211, 84, 0, 0.18);
+        }
+
+        /* Патч 4.9: точка «есть доступная ежедневная награда» на кнопке настроек */
+        #btn-settings { position: relative; }
+
+        .daily-dot {
+            display: none;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #10B981;
+            box-shadow: 0 0 0 2px rgba(253, 251, 247, 0.95), 0 2px 6px rgba(0, 0, 0, 0.25);
+            pointer-events: none;
+        }
+
+        .daily-dot.show { display: block; }
+
+        .daily-note {
+            font-size: 13px;
+            color: #5D4037;
+            opacity: 0.85;
+            margin: 0 0 2px 0;
+            line-height: 1.35;
+        }
+
+        .collection-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 7px;
+            width: 100%;
+            max-height: 232px;
+            overflow-y: auto;
+            padding: 4px 2px;
+            margin-bottom: 4px;
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .collection-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 5px 2px;
+            border-radius: 12px;
+            background: rgba(217, 190, 155, 0.32);
+            border: 2px solid rgba(196, 138, 94, 0.3);
+        }
+
+        .collection-cell img {
+            width: 44px;
+            height: 44px;
+            object-fit: cover;
+            border-radius: 50%;
+            background: #D9BE9B;
+            box-shadow: inset 0 0 0 1px rgba(96, 62, 32, 0.28);
+            display: block;
+        }
+
+        .collection-cell.locked img {
+            filter: brightness(0) opacity(0.32);
+            background: rgba(217, 190, 155, 0.42);
+        }
+
+        .collection-cell .collection-num {
+            font-size: 12px;
+            font-weight: 800;
+            color: #5D4037;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .collection-cell.locked .collection-num {
+            opacity: 0.55;
+        }
+
+        .collection-progress {
+            font-size: 13px;
+            font-weight: 700;
+            color: #5D4037;
+            opacity: 0.9;
+            margin: 0 0 2px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #btn-collection {
+            position: relative;
+        }
+
+        #collection-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 10px;
+            background: #FFB300;
+            color: #FFFFFF;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 19px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            font-variant-numeric: tabular-nums;
+        }
+
+        #collection-badge.dot {
+            min-width: 11px;
+            width: 11px;
+            height: 11px;
+            padding: 0;
+            border-radius: 50%;
+            background: #10B981;
+        }
+
+        .daily-cell .daily-cell-ico {
+            font-size: 16px;
+            line-height: 1;
+        }
+
         .leaderboard-item .rank-name {
             display: flex;
             gap: 8px;
@@ -967,6 +1139,7 @@
 
             #evo-toast.max .evo-toast-text {
                 font-size: 12.5px;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1001,8 +1174,8 @@
                         <circle cx="12" cy="12" r="3"></circle>
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                     </svg>
+                    <span class="daily-dot" id="daily-dot" aria-hidden="true"></span>
                 </button>
-
                 <!-- Патч 4: панель бустеров — Метёлка + Встряхнуть -->
                 <div class="booster-panel">
                     <button id="btn-undo-booster" class="solid-panel btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать любого котика (1 раз за игру)" aria-label="Убрать любого котика (1 раз за игру)">
@@ -1051,6 +1224,8 @@
                     <button class="menu-btn btn-secondary" id="btn-sound" onclick="toggleSound()">Звук: Вкл</button>
                     <button class="menu-btn btn-secondary" id="i18n-restart" onclick="resetGameWrapper(event)">Начать заново</button>
                     <button class="menu-btn btn-accent" id="i18n-leaderboard" onclick="showLeaderboard()">Таблица рекордов</button>
+                    <button class="menu-btn btn-secondary" id="btn-open-collection" onclick="openCollectionModal(event)">Коллекция</button>
+                    <button class="menu-btn btn-reward" id="btn-open-daily" onclick="openDailyModal(event)">Ежедневный бонус</button>
                 </div>
             </div>
 
@@ -1068,6 +1243,27 @@
                         <span id="i18n-booster-watch">Смотреть (Реклама)</span>
                     </button>
                     <button class="menu-btn btn-secondary" id="i18n-booster-cancel" onclick="closeBoosterModal(event)">Отмена</button>
+                </div>
+            </div>
+
+            <!-- Патч 4.9: ежедневная награда + галерея коллекции -->
+            <div id="daily-modal" class="modal-overlay">
+                <div class="menu-content">
+                    <h2 id="i18n-daily-title">ЕЖЕДНЕВНЫЙ БОНУС</h2>
+                    <p class="daily-note" id="i18n-daily-desc">Заходи каждый день и забирай бесплатный бустер.</p>
+                    <div class="daily-grid" id="daily-grid"></div>
+                    <p class="daily-note" id="daily-status"></p>
+                    <button class="menu-btn btn-primary" id="btn-daily-claim" onclick="claimDailyReward(event)">ЗАБРАТЬ</button>
+                    <button class="menu-btn btn-secondary" id="i18n-daily-close" onclick="closeDailyModal(event)">ЗАКРЫТЬ</button>
+                </div>
+            </div>
+
+            <div id="collection-modal" class="modal-overlay">
+                <div class="menu-content">
+                    <h2 id="i18n-collection-title">КОЛЛЕКЦИЯ</h2>
+                    <p class="collection-progress" id="i18n-collection-progress"></p>
+                    <div class="collection-grid" id="collection-grid"></div>
+                    <button class="menu-btn btn-secondary" id="i18n-collection-close" onclick="closeCollectionModal(event)">ЗАКРЫТЬ</button>
                 </div>
             </div>
 
@@ -1098,7 +1294,6 @@
                     <button class="menu-btn btn-secondary" id="i18n-close-lb" onclick="closeLeaderboard()">Закрыть</button>
                 </div>
             </div>
-
             <!-- Game Over Menu (Спасение через Reward Video) -->
             <div id="game-over-screen" class="modal-overlay">
                 <div class="menu-content">
@@ -1191,7 +1386,25 @@
                 evo_new_cat: "НОВЫЙ ВИД: {n}",
                 evo_max_evolution: "Максимальная эволюция!",
                 evo_strip_hint: "Открыто видов: {n} из 11",
-                evo_max_done: "Все 11 видов открыты!"
+                evo_max_done: "Все 11 видов открыты!",
+                daily_title: "ЕЖЕДНЕВНЫЙ БОНУС",
+                daily_desc: "Заходи каждый день и получай бесплатный бустер.",
+                daily_ready: "Награда за сегодня готова!",
+                daily_claimed: "Награда получена. Возвращайся завтра!",
+                daily_tomorrow: "Следующая награда — завтра.",
+                daily_claim: "ЗАБРАТЬ",
+                daily_close: "ЗАКРЫТЬ",
+                daily_day: "День {n}",
+                daily_reward_broom: "Метёлка",
+                daily_reward_shake: "Встряска",
+                daily_reward_both: "×2 бустера",
+                daily_reward_big: "×2 + бонус",
+                collection_title: "КОЛЛЕКЦИЯ",
+                collection_progress: "Открыто: {n} из 11",
+                collection_locked: "???",
+                collection_close: "ЗАКРЫТЬ",
+                collection_open: "КОЛЛЕКЦИЯ",
+                daily_open: "ЕЖЕДНЕВНЫЙ БОНУС"
             },
             en: {
                 score: "Score:",
@@ -1235,7 +1448,25 @@
                 evo_new_cat: "NEW CAT: {n}",
                 evo_max_evolution: "Maximum evolution!",
                 evo_strip_hint: "Unlocked: {n} of 11",
-                evo_max_done: "All 11 cats unlocked!"
+                evo_max_done: "All 11 cats unlocked!",
+                daily_title: "DAILY BONUS",
+                daily_desc: "Come back every day for a free booster.",
+                daily_ready: "Today's reward is ready!",
+                daily_claimed: "Reward claimed. See you tomorrow!",
+                daily_tomorrow: "Next reward tomorrow.",
+                daily_claim: "CLAIM",
+                daily_close: "CLOSE",
+                daily_day: "Day {n}",
+                daily_reward_broom: "Broom",
+                daily_reward_shake: "Shake",
+                daily_reward_both: "×2 boosters",
+                daily_reward_big: "×2 + bonus",
+                collection_title: "COLLECTION",
+                collection_progress: "Unlocked: {n} of 11",
+                collection_locked: "???",
+                collection_close: "CLOSE",
+                collection_open: "COLLECTION",
+                daily_open: "DAILY BONUS"
             },
             tr: {
                 score: "Puan:",
@@ -1279,7 +1510,25 @@
                 evo_new_cat: "YENİ KEDİ: {n}",
                 evo_max_evolution: "Maksimum evrim!",
                 evo_strip_hint: "Açılan tür: {n} / 11",
-                evo_max_done: "11 kedinin tümü açıldı!"
+                evo_max_done: "11 kedinin tümü açıldı!",
+                daily_title: "GÜNLÜK BONUS",
+                daily_desc: "Her gün gir ve ücretsiz güçlendirici kazan.",
+                daily_ready: "Bugünün ödülü hazır!",
+                daily_claimed: "Ödül alındı. Yarın tekrar gel!",
+                daily_tomorrow: "Sonraki ödül yarın.",
+                daily_claim: "AL",
+                daily_close: "KAPAT",
+                daily_day: "Gün {n}",
+                daily_reward_broom: "Süpürge",
+                daily_reward_shake: "Sallama",
+                daily_reward_both: "×2 güçlendirici",
+                daily_reward_big: "×2 + bonus",
+                collection_title: "KOLEKSİYON",
+                collection_progress: "Açılan: {n} / 11",
+                collection_locked: "???",
+                collection_close: "KAPAT",
+                collection_open: "KOLEKSİYON",
+                daily_open: "GÜNLÜK BONUS"
             }
         };
 
@@ -1425,6 +1674,21 @@
             const i18nGoBest = document.getElementById('i18n-go-best');
             if (i18nGoBest) i18nGoBest.innerText = t.go_best;
 
+            // Патч 4.9: локализация меню ежедневного бонуса и галереи коллекции
+            const setTxt = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && typeof val === 'string') el.innerText = val;
+            };
+            setTxt('btn-open-collection', t.collection_open);
+            setTxt('btn-open-daily', t.daily_open);
+            setTxt('i18n-daily-title', t.daily_title);
+            setTxt('i18n-daily-desc', t.daily_desc);
+            setTxt('btn-daily-claim', t.daily_claim);
+            setTxt('i18n-daily-close', t.daily_close);
+            setTxt('i18n-collection-title', t.collection_title);
+            setTxt('i18n-collection-close', t.collection_close);
+            try { refreshBoosterBadges(); } catch (e) {}
+
             refreshEvoStripLabels();
 
             updateTargetBannerText();
@@ -1456,6 +1720,8 @@
         let isGameplayActive = false;
         let isFirstFrameRendered = false;
         let areSoundsPreloaded = false;
+        // Патч 4.9: in-flight флаг interstitial-рекламы на экране Game Over
+        let isGamePlayOverAdPending = false;
 
         // ===== Патч 3: бессрочное сохранение поля, коллекция видов, рекорд партии =====
         const FIELD_STATE_KEY = 'cats_field_state';
@@ -1470,6 +1736,250 @@
         // Патч 3: сделал ли игрок хотя бы один бросок в текущей сессии страницы.
         // Защищает живой стакан от перезаписи отложенным облачным сейвом (гонка initPlayer).
         let hasPlayerActedThisSession = false;
+
+        // ===== Патч 4.9: D1/D3 — ежедневный бонус и коллекция =====
+        const DAILY_KEY = 'cats_daily_v1';
+        // 7-дневная цепочка: какие бесплатные бустеры даём в этот день (1..7)
+        const DAILY_REWARDS = [
+            { day: 1, kind: 'broom', key: 'daily_reward_broom' },
+            { day: 2, kind: 'shake', key: 'daily_reward_shake' },
+            { day: 3, kind: 'broom', key: 'daily_reward_broom' },
+            { day: 4, kind: 'shake', key: 'daily_reward_shake' },
+            { day: 5, kind: 'both',  key: 'daily_reward_both' },
+            { day: 6, kind: 'both',  key: 'daily_reward_both' },
+            { day: 7, kind: 'both',  key: 'daily_reward_big' }
+        ];
+        let dailyState = { lastClaimDate: '', streak: 0 };
+        let freeBroomCharges = 0;   // бесплатные бустеры «в запасе» с ежедневной награды
+        let freeShakeCharges = 0;
+        let dailyRewardReady = false;
+        let isDailyClaimBusy = false;
+
+        function todayDateStr() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function parseDateStr(s) {
+            if (!s || typeof s !== 'string') return null;
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+            if (!m) return null;
+            const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        // Разница в целых днях между датой-строкой и сегодняшним днём (сегодня = 0, вчера = 1)
+        function daysSinceDateStr(s) {
+            const then = parseDateStr(s);
+            if (!then) return -1;
+            const now = new Date();
+            const a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const b = new Date(then.getFullYear(), then.getMonth(), then.getDate());
+            return Math.round((a - b) / 86400000);
+        }
+
+        function readLocalDaily() {
+            try {
+                const raw = localStorage.getItem(DAILY_KEY);
+                if (!raw) return null;
+                const obj = JSON.parse(raw);
+                if (!obj || typeof obj !== 'object') return null;
+                const streak = Number.isInteger(obj.streak) ? Math.max(0, Math.min(7, obj.streak)) : 0;
+                const last = typeof obj.lastClaimDate === 'string' ? obj.lastClaimDate : '';
+                return { lastClaimDate: last, streak: streak };
+            } catch (e) { return null; }
+        }
+
+        function writeLocalDaily() {
+            try {
+                localStorage.setItem(DAILY_KEY, JSON.stringify({ lastClaimDate: dailyState.lastClaimDate, streak: dailyState.streak }));
+            } catch (e) {}
+        }
+
+        // Нормализует состояние цепочки под текущую реальную дату
+        function refreshDailyAvailability() {
+            const diff = daysSinceDateStr(dailyState.lastClaimDate);
+            if (diff === 0) {
+                dailyRewardReady = false;                 // уже забрали сегодня
+            } else if (diff > 1 || diff < 0) {
+                // давно не заходили или первый заход — цепочка стартует заново
+                if (diff > 1) { dailyState.streak = 0; }
+                dailyRewardReady = true;
+            } else {
+                dailyRewardReady = true;                  // заходили вчера — продолжаем цепочку
+            }
+            return dailyRewardReady;
+        }
+
+        // Какой по счёту день показывать в сетке: если сегодня уже забрано — текущий, иначе следующий
+        function currentDailyDayNumber() {
+            const diff = daysSinceDateStr(dailyState.lastClaimDate);
+            if (diff === 0) return Math.max(1, Math.min(7, dailyState.streak || 1));
+            if (diff === 1) return Math.max(1, Math.min(7, (dailyState.streak || 0) + 1));
+            return 1;
+        }
+
+        function renderDailyGrid() {
+            const grid = document.getElementById('daily-grid');
+            const t = translations[currentLang] || translations.ru;
+            if (!grid) return;
+            const dayNum = currentDailyDayNumber();
+            const claimedToday = !dailyRewardReady;
+            let html = '';
+            for (let i = 0; i < DAILY_REWARDS.length; i++) {
+                const item = DAILY_REWARDS[i];
+                const isCurrent = (item.day === dayNum);
+                const isDone = claimedToday ? (item.day <= dayNum) : (item.day < dayNum);
+                const cls = 'daily-cell'
+                    + (isCurrent ? ' current' : '')
+                    + (isDone ? ' done' : '')
+                    + (item.day === 7 ? ' big' : '');
+                html += `<div class="${cls}">`
+                    + `<span class="daily-cell-day">${t.daily_day.replace('{n}', item.day)}</span>`
+                    + `<span class="daily-cell-icon" aria-hidden="true">${item.kind === 'shake' ? '🌀' : (item.kind === 'both' ? '🧹🌀' : '🧹')}</span>`
+                    + `<span class="daily-cell-label">${t[item.key] || ''}</span>`
+                    + `</div>`;
+            }
+            grid.innerHTML = html;
+        }
+
+        function updateDailyButtonState() {
+            const statusEl = document.getElementById('daily-status');
+            const claimBtn = document.getElementById('btn-daily-claim');
+            const t = translations[currentLang] || translations.ru;
+            if (statusEl) {
+                statusEl.innerText = dailyRewardReady ? t.daily_ready : t.daily_tomorrow;
+            }
+            if (claimBtn) {
+                claimBtn.disabled = !dailyRewardReady || isDailyClaimBusy;
+                claimBtn.classList.toggle('disabled', !dailyRewardReady || isDailyClaimBusy);
+            }
+            // Патч 4.9: зелёная точка на шестерёнке — подсказка, что награда ждёт
+            const dot = document.getElementById('daily-dot');
+            if (dot) dot.classList.toggle('show', !!dailyRewardReady);
+        }
+
+        function openDailyModal(event) {
+            if (event) event.stopPropagation();
+            if (isGameOver) return;
+            // Затемнение — модалка поверх игры, пауза как у остальных меню
+            isPaused = true;
+            notifyGameplayStop();
+            syncRenderLoopToGameState();
+            refreshDailyAvailability();
+            renderDailyGrid();
+            updateDailyButtonState();
+            const modal = document.getElementById('daily-modal');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeDailyModal(event) {
+            if (event) event.stopPropagation();
+            const modal = document.getElementById('daily-modal');
+            if (modal) modal.style.display = 'none';
+            // Возвращаем игру только если поверх не открыто другое меню и не идёт реклама
+            if (isAdShowing || isAudioSuspendedForAd || isPlatformPaused || isGameOver) return;
+            if (hasBlockingModalOpen()) return;
+            isPaused = false;
+            syncRenderLoopToGameState();
+            notifyGameplayStart();
+            if (isSpawnDelayed) {
+                isSpawnDelayed = false;
+                ensureDropperReady();
+                canDrop = true;
+            }
+        }
+
+        function claimDailyReward(event) {
+            if (event) event.stopPropagation();
+            if (isDailyClaimBusy) return;
+            refreshDailyAvailability();
+            if (!dailyRewardReady) { updateDailyButtonState(); return; }
+
+            const diff = daysSinceDateStr(dailyState.lastClaimDate);
+            if (diff === 1) {
+                dailyState.streak = Math.min(7, (dailyState.streak || 0) + 1);
+            } else {
+                dailyState.streak = 1;
+            }
+            const dayNum = Math.max(1, Math.min(7, dailyState.streak));
+            const reward = DAILY_REWARDS[dayNum - 1] || DAILY_REWARDS[0];
+            const t = translations[currentLang] || translations.ru;
+
+            isDailyClaimBusy = true;
+            if (reward.kind === 'broom' || reward.kind === 'both') freeBroomCharges = Math.min(3, freeBroomCharges + 1);
+            if (reward.kind === 'shake' || reward.kind === 'both') freeShakeCharges = Math.min(3, freeShakeCharges + 1);
+
+            dailyState.lastClaimDate = todayDateStr();
+            writeLocalDaily();
+            writeLocalCharges();
+            refreshDailyAvailability();
+            refreshBoosterBadges();
+            updateDailyButtonState();
+            savePlayerData();
+            scheduleCloudSave();
+            isDailyClaimBusy = false;
+
+            renderDailyGrid();
+            updateDailyButtonState();
+            // Показываем в статусе, что именно начислено
+            const statusEl = document.getElementById('daily-status');
+            if (statusEl) {
+                statusEl.innerText = t.daily_claimed + ' ' + (t[reward.key] || '');
+            }
+        }
+
+        // ---------- Коллекция: галерея открытых видов и силуэтов ----------
+        function renderCollectionGrid() {
+            const grid = document.getElementById('collection-grid');
+            const progEl = document.getElementById('i18n-collection-progress');
+            const t = translations[currentLang] || translations.ru;
+            if (!grid) return;
+            if (progEl) progEl.innerText = t.collection_progress.replace('{n}', discoveredCats.length);
+            let html = '';
+            for (let i = 0; i < CAT_LEVELS.length; i++) {
+                const unlocked = isDiscovered(i);
+                const lvl = CAT_LEVELS[i];
+                // Номер вида = i+1 (cat1..cat11), именно он показывается в игровых тостах
+                const label = unlocked ? `${i + 1}` : t.collection_locked;
+                const title = unlocked ? `${t.evo_new_cat.replace('{n}', i + 1)}` : t.collection_locked;
+                html += `<div class="collection-cell${unlocked ? '' : ' locked'}" title="${title}">`
+                    + `<img src="${lvl.imgSrc}" alt="" draggable="false">`
+                    + `<span class="collection-cell-label">${label}</span>`
+                    + `</div>`;
+            }
+            grid.innerHTML = html;
+        }
+
+        function openCollectionModal(event) {
+            if (event) event.stopPropagation();
+            if (isGameOver) return;
+            isPaused = true;
+            notifyGameplayStop();
+            syncRenderLoopToGameState();
+            renderCollectionGrid();
+            const modal = document.getElementById('collection-modal');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeCollectionModal(event) {
+            if (event) event.stopPropagation();
+            const modal = document.getElementById('collection-modal');
+            if (modal) modal.style.display = 'none';
+            if (isAdShowing || isAudioSuspendedForAd || isPlatformPaused || isGameOver) return;
+            if (hasBlockingModalOpen()) return;
+            isPaused = false;
+            syncRenderLoopToGameState();
+            notifyGameplayStart();
+            if (isSpawnDelayed) {
+                isSpawnDelayed = false;
+                ensureDropperReady();
+                canDrop = true;
+            }
+        }
 
         // ---------- Коллекция открытых видов ----------
         function readLocalDiscovered() {
@@ -1835,19 +2345,105 @@
             } catch (e) { return null; }
         }
 
+        // Патч 4.9: локальный фолбэк бесплатных зарядов бустеров (выдаются за ежедневную цепочку).
+        const CHARGES_KEY = 'cats_free_charges_v1';
+        function readLocalCharges() {
+            try {
+                const raw = localStorage.getItem(CHARGES_KEY);
+                if (!raw) return;
+                const obj = JSON.parse(raw);
+                if (!obj || typeof obj !== 'object') return;
+                if (typeof obj.broom === 'number' && isFinite(obj.broom)) {
+                    freeBroomCharges = Math.max(0, Math.min(3, Math.floor(obj.broom)));
+                }
+                if (typeof obj.shake === 'number' && isFinite(obj.shake)) {
+                    freeShakeCharges = Math.max(0, Math.min(3, Math.floor(obj.shake)));
+                }
+            } catch (e) {}
+        }
+
+        function writeLocalCharges() {
+            try {
+                localStorage.setItem(CHARGES_KEY, JSON.stringify({
+                    broom: freeBroomCharges,
+                    shake: freeShakeCharges
+                }));
+            } catch (e) {}
+        }
+
+        function readLocalDailyState() {
+            const local = readLocalDaily();
+            if (!local) return;
+            // Локальный сейв НЕ перетирает уже слитое облачное состояние с более свежей датой
+            const localDate = local.lastClaimDate || '';
+            const currentDate = dailyState.lastClaimDate || '';
+            if (localDate > currentDate) {
+                dailyState.lastClaimDate = localDate;
+                dailyState.streak = local.streak || 0;
+            } else if (localDate === currentDate) {
+                dailyState.streak = Math.max(dailyState.streak || 0, local.streak || 0);
+            }
+        }
+
+        // Обновляет бейджи бустеров с учётом бесплатных зарядов
+        function refreshBoosterBadges() {
+            try {
+                if (typeof freeBroomCharges === 'number' && freeBroomCharges > 0) {
+                    const b = document.getElementById('booster-badge-count');
+                    if (b) {
+                        b.innerText = '🎁' + freeBroomCharges;
+                        b.classList.add('free');
+                    }
+                }
+                if (typeof freeShakeCharges === 'number' && freeShakeCharges > 0) {
+                    const s = document.getElementById('shake-badge-count');
+                    if (s) {
+                        s.innerText = '🎁' + freeShakeCharges;
+                        s.classList.add('free');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        // Списывает бесплатный заряд бустера (если есть). Возвращает true, если списали.
+        function consumeFreeCharge(kind) {
+            if (kind === 'broom' && freeBroomCharges > 0) {
+                freeBroomCharges--;
+                writeLocalCharges();
+                savePlayerData();
+                scheduleCloudSave();
+                refreshBoosterBadges();
+                return true;
+            }
+            if (kind === 'shake' && freeShakeCharges > 0) {
+                freeShakeCharges--;
+                writeLocalCharges();
+                savePlayerData();
+                scheduleCloudSave();
+                refreshBoosterBadges();
+                return true;
+            }
+            return false;
+        }
+
         function applyBoosterButtonState() {
             try {
                 const badge = document.getElementById('booster-badge-count');
                 const boosterBtn = document.getElementById('btn-undo-booster');
                 if (hasUsedBoosterThisGame) {
                     if (badge) {
-                        badge.innerText = '0/1';
-                        badge.classList.add('used');
+                        badge.innerText = freeBroomCharges > 0 ? ('🎁' + freeBroomCharges) : '0/1';
+                        badge.classList.toggle('free', freeBroomCharges > 0);
+                        badge.classList.toggle('used', freeBroomCharges <= 0);
                     }
-                    if (boosterBtn) boosterBtn.classList.add('disabled');
+                    if (boosterBtn) {
+                        if (freeBroomCharges > 0) boosterBtn.classList.remove('disabled');
+                        else boosterBtn.classList.add('disabled');
+                    }
                 } else {
                     if (badge) {
-                        badge.innerText = '1/1';
+                        badge.innerText = freeBroomCharges > 0 ? ('🎁' + freeBroomCharges) : '1/1';
+                        badge.classList.toggle('free', freeBroomCharges > 0);
                         badge.classList.remove('used');
                     }
                     if (boosterBtn) boosterBtn.classList.remove('disabled');
@@ -1858,13 +2454,18 @@
                 const shakeBtn = document.getElementById('btn-shake-booster');
                 if (hasUsedShakeThisGame) {
                     if (shakeBadge) {
-                        shakeBadge.innerText = '0/1';
-                        shakeBadge.classList.add('used');
+                        shakeBadge.innerText = freeShakeCharges > 0 ? ('🎁' + freeShakeCharges) : '0/1';
+                        shakeBadge.classList.toggle('free', freeShakeCharges > 0);
+                        shakeBadge.classList.toggle('used', freeShakeCharges <= 0);
                     }
-                    if (shakeBtn) shakeBtn.classList.add('disabled');
+                    if (shakeBtn) {
+                        if (freeShakeCharges > 0) shakeBtn.classList.remove('disabled');
+                        else shakeBtn.classList.add('disabled');
+                    }
                 } else {
                     if (shakeBadge) {
-                        shakeBadge.innerText = '1/1';
+                        shakeBadge.innerText = freeShakeCharges > 0 ? ('🎁' + freeShakeCharges) : '1/1';
+                        shakeBadge.classList.toggle('free', freeShakeCharges > 0);
                         shakeBadge.classList.remove('used');
                     }
                     if (shakeBtn) shakeBtn.classList.remove('disabled');
@@ -2022,6 +2623,8 @@
                 const el = document.getElementById(id);
                 return !!el && el.style.display === 'flex';
             };
+            if (shown('collection-modal')) { e.preventDefault(); closeCollectionModal(); return; }
+            if (shown('daily-modal')) { e.preventDefault(); closeDailyModal(); return; }
             if (shown('shake-modal')) { e.preventDefault(); closeShakeModal(); return; }
             if (shown('booster-modal')) { e.preventDefault(); closeBoosterModal(); return; }
             if (shown('leaderboard-modal')) { e.preventDefault(); closeLeaderboard(); return; }
@@ -3236,6 +3839,45 @@
             completedGames++;
             saveScoreToLeaderboard(currentScore);
             flushPlayerData(true);
+            // Патч 4.9: естественная пауза — экран Game Over. Interstitial показываем
+            // не раньше 2-й завершённой партии и не чаще, чем раз в 75 секунд.
+            maybeShowInterstitialOnGameOver();
+        }
+
+        // Interstitial на экране Game Over. Безопасно: пауза, mute звука и восстановление после onClose.
+        function maybeShowInterstitialOnGameOver() {
+            if (isAdShowing || isGamePlayOverAdPending) return;
+            if (!canShowInterstitial()) return;
+            isGamePlayOverAdPending = true;
+            lastInterstitialTime = Date.now();
+            try {
+                ysdk.adv.showFullscreenAdv({
+                    callbacks: {
+                        onOpen: () => {
+                            beginAdBreak();
+                            isPaused = true;
+                        },
+                        onClose: () => {
+                            isGamePlayOverAdPending = false;
+                            endAdBreak();
+                            // Экран Game Over остаётся, игра НЕ возобновляется
+                            isPaused = true;
+                            syncRenderLoopToGameState();
+                        },
+                        onError: () => {
+                            isGamePlayOverAdPending = false;
+                            endAdBreak();
+                            isPaused = true;
+                            syncRenderLoopToGameState();
+                        }
+                    }
+                });
+            } catch (e) {
+                isGamePlayOverAdPending = false;
+                endAdBreak();
+                isPaused = true;
+                syncRenderLoopToGameState();
+            }
         }
 
         // Патч 4.8: in-flight флаг объявлен на верхнем уровне скрипта (isRescueAdInFlight)
@@ -3430,6 +4072,16 @@
             if (isBoosterAdInFlight) return;
             if (isAdShowing) return;
 
+            // Патч 4.9: бесплатный заряд с ежедневной награды — бустер без просмотра рекламы
+            if (freeBroomCharges > 0) {
+                consumeFreeCharge('broom');
+                markBoosterUsed();
+                isPaused = false;
+                enableTargetMode();
+                notifyGameplayStart();
+                return;
+            }
+
             if (!ysdk || !ysdk.adv) {
                 console.log("Реклама не поддерживается локально — включаем выбор котика для теста");
                 markBoosterUsed();
@@ -3542,6 +4194,17 @@
             // Патч 4.8: двойной тап не должен запускать две рекламы подряд
             if (isShakeAdInFlight) return;
             if (isAdShowing) return;
+
+            // Патч 4.9: бесплатный заряд с ежедневной награды — встряска без рекламы
+            if (freeShakeCharges > 0) {
+                consumeFreeCharge('shake');
+                markShakeUsed();
+                isPaused = false;
+                syncRenderLoopToGameState();
+                startShakeField();
+                notifyGameplayStart();
+                return;
+            }
 
             // Офлайн-режим (вне площадки): выдаём бустер сразу — как в confirmBoosterAd
             if (!ysdk || !ysdk.adv) {
@@ -4251,6 +4914,22 @@
             if (event) event.stopPropagation(); 
             if (isGameOver) return;
 
+            // Патч 4.9: если открыто другое меню (лидерборд, коллекция, daily) —
+            // «Настройки» не должны молча снимать паузу под висящей модалкой.
+            if (hasBlockingModalOpen()) {
+                const lbModal = document.getElementById('leaderboard-modal');
+                if (lbModal && lbModal.style.display === 'flex') lbModal.style.display = 'none';
+                const colModal = document.getElementById('collection-modal');
+                if (colModal && colModal.style.display === 'flex') colModal.style.display = 'none';
+                const dlModal = document.getElementById('daily-modal');
+                if (dlModal && dlModal.style.display === 'flex') dlModal.style.display = 'none';
+                notifyGameplayStop();
+                isPaused = true;
+                syncRenderLoopToGameState();
+                document.getElementById('settings-modal').style.display = 'flex';
+                return;
+            }
+
             if (isPaused) {
                 document.getElementById('leaderboard-modal').style.display = 'none';
                 closeSettings(event);
@@ -4296,13 +4975,15 @@
             savePlayerData();
         }
 
-        // Interstitial: не раньше 2-й завершённой партии и не чаще 1 раза в 90 секунд
-        // (даже если игрок сделал несколько быстрых рестартов подряд).
-        const INTERSTITIAL_MIN_INTERVAL = 90000;
+        // Патч 4.9: локальная страховка между interstitial-показами — 75 секунд.
+        // Плюс встроенный кулдаун Яндекса. Первый показ возможен уже после 1-й завершённой партии
+        // (экран Game Over), но никогда — при первом открытии игры.
+        const INTERSTITIAL_MIN_INTERVAL = 75000;
 
         function canShowInterstitial() {
             if (!ysdk || !ysdk.adv) return false;
-            if (completedGames < 2) return false;
+            if (isAdShowing) return false;
+            if (completedGames < 1) return false;
             const now = Date.now();
             if (lastInterstitialTime && (now - lastInterstitialTime) < INTERSTITIAL_MIN_INTERVAL) return false;
             return true;
@@ -4568,7 +5249,7 @@
                     } catch (uidErr) {
                         currentPlayerUniqueID = ysdkPlayer.uniqueID || null;
                     }
-                    const data = await ysdkPlayer.getData(['bestScore', 'isMuted', 'discoveredCats', 'fieldState']);
+                    const data = await ysdkPlayer.getData(['bestScore', 'isMuted', 'discoveredCats', 'fieldState', 'dailyState', 'freeBroom', 'freeShake']);
                     if (data) {
                         // Патч 3: рекорд — максимум из локального и облачного
                         if (data.bestScore && typeof data.bestScore === 'number') {
@@ -4586,6 +5267,27 @@
                         if (data.fieldState) {
                             pendingCloudFieldState = parseFieldState(data.fieldState);
                         }
+                        // Патч 4.9: ежедневная цепочка и бесплатные заряды из облака.
+                        // Слияние «умное»: берём более свежую дату последнего получения,
+                        // при равных датах — максимальный streak (старые сейвы без этих полей просто игнорируются).
+                        if (data.dailyState && typeof data.dailyState === 'object') {
+                            const cd = data.dailyState;
+                            const cloudDate = (typeof cd.lastClaimDate === 'string') ? cd.lastClaimDate : '';
+                            const cloudStreak = Number.isInteger(cd.streak) ? Math.max(0, Math.min(7, cd.streak)) : 0;
+                            const localDate = dailyState.lastClaimDate || '';
+                            if (cloudDate > localDate) {
+                                dailyState.lastClaimDate = cloudDate;
+                                dailyState.streak = cloudStreak;
+                            } else if (cloudDate === localDate) {
+                                dailyState.streak = Math.max(dailyState.streak || 0, cloudStreak);
+                            }
+                        }
+                        if (typeof data.freeBroom === 'number' && isFinite(data.freeBroom)) {
+                            freeBroomCharges = Math.max(freeBroomCharges, Math.max(0, Math.min(3, Math.floor(data.freeBroom))));
+                        }
+                        if (typeof data.freeShake === 'number' && isFinite(data.freeShake)) {
+                            freeShakeCharges = Math.max(freeShakeCharges, Math.max(0, Math.min(3, Math.floor(data.freeShake))));
+                        }
                     }
                 } catch (e) {
                     console.log('Служба ysdk.getPlayer пропущена или гостевой режим:', e);
@@ -4602,6 +5304,10 @@
                 const storedMute = localStorage.getItem('cats_is_muted');
                 if (storedMute !== null) isMuted = storedMute === 'true';
             } catch (e) {}
+            // Патч 4.9: локальный фолбэк для ежедневной цепочки и бесплатных зарядов бустеров.
+            // Читаем ДО слияния с облаком, чтобы облако могло «поднять» прогресс, но не обнулить его.
+            readLocalDailyState();
+            readLocalCharges();
 
             // Патч 3: локальная коллекция видов подтягивается ДО слияния с облаком.
             // STARTER_DISCOVERED (уровни 0..3) всегда считаются открытыми.
@@ -4638,6 +5344,13 @@
                 const t = translations[currentLang];
                 soundBtn.innerText = isMuted ? t.sound_off : t.sound_on;
             }
+
+            // Патч 4.9: после слияния с облаком пересчитываем доступность награды и точку-подсказку
+            try {
+                refreshDailyAvailability();
+                updateDailyButtonState();
+                refreshBoosterBadges();
+            } catch (e) {}
         }
 
         // Троттлинг сохранений (§ 1.9): localStorage — сразу, облако — не чаще 1 раза в 5 секунд.
@@ -4673,11 +5386,17 @@
                 if (st && st.cats && st.cats.length > 0) fieldForCloud = st;
             }
 
+            // Патч 4.9: вместе с базовыми данными уходят ежедневная цепочка и бесплатные заряды бустеров.
+            // Все поля — примитивы/массивы, чтобы старые сейвы читались без миграции.
             ysdkPlayer.setData({
                 bestScore: bestScore,
                 isMuted: isMuted,
                 discoveredCats: discoveredCats.slice(),
-                fieldState: fieldForCloud
+                fieldState: fieldForCloud,
+                dailyState: { lastClaimDate: dailyState.lastClaimDate, streak: dailyState.streak },
+                freeBroom: freeBroomCharges,
+                freeShake: freeShakeCharges,
+                saveTs: Date.now()
             }, true).catch(err => {
                 console.log('ysdkPlayer.setData error:', err);
             });
@@ -4943,6 +5662,8 @@
                 || isModalShownById('leaderboard-modal')
                 || isModalShownById('booster-modal')
                 || isModalShownById('shake-modal')
+                || isModalShownById('daily-modal')
+                || isModalShownById('collection-modal')
                 || isModalShownById('game-over-screen');
         }
 
