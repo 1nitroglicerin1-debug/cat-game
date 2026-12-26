@@ -208,13 +208,17 @@
             transition: transform 0.1s ease-out;
         }
 
-        /* Вдавленный слот справа от короны: 27%..95% ширины, 64%..80% высоты. */
+        /* Патч 4.13: слот рекорда подогнан под вдавленность спрайта
+           (x 27.9%..89.5%, y 67.5%..80%): слева отступ от короны сокращён
+           (25.5% вместо 27%), справа 8.5% вместо 5%, по вертикали 59%..13%.
+           Высота слота 28% — при кегле 14px глифы «999999» влезают с запасом
+           ~2px сверху и снизу и не режутся overflow: hidden. */
         .hud-best-slot {
             position: absolute;
-            left: 27%;
-            right: 5%;
-            top: 64%;
-            bottom: 20%;
+            left: 25.5%;
+            right: 8.5%;
+            top: 59%;
+            bottom: 13%;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -222,14 +226,16 @@
             pointer-events: none;
         }
 
+        /* Патч 4.13: рекорд 10px → 14px — на 360×640 кегль был ~7 px, стал ~10 px. */
         #best-val {
-            font-size: 10px;
+            font-size: 14px;
             font-weight: 900;
-            color: #7A4A22;
+            color: #6B3D18;
             font-variant-numeric: tabular-nums;
             line-height: 1;
-            letter-spacing: -0.2px;
+            letter-spacing: -0.3px;
             white-space: nowrap;
+            text-shadow: 0 1px 0 rgba(255, 252, 244, 0.7);
         }
 
         /* Патч 4.12: состояние «заряд израсходован» — приглушаем только сам спрайт,
@@ -500,28 +506,32 @@
            пустым, чтобы старые ссылки в JS не ломались. */
         .booster-emoji { display: none; }
 
-        /* Живой оверлей-бейдж зарядов в правом нижнем углу плитки. */
+        /* Патч 4.13: бейдж зарядов стал крупнее и контрастнее.
+           Было: 18×16, шрифт 9px, иконка 9px, зелёный #10B981→#059669.
+           Стало: 24×20, шрифт 12px, иконка 11px, тёмно-зелёный #047857→#065F46
+           (контраст с белой цифрой 4.9:1 вместо 2.9:1) + белая обводка 2px. */
         .booster-badge {
             position: absolute;
-            bottom: 1px;
-            right: 1px;
+            bottom: 2px;
+            right: 2px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 2px;
-            min-width: 18px;
-            height: 16px;
-            background: linear-gradient(135deg, #10B981, #059669);
-            color: white;
+            gap: 3px;
+            min-width: 24px;
+            height: 20px;
+            background: linear-gradient(135deg, #047857, #065F46);
+            color: #FFFFFF;
             font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', Arial, sans-serif;
             font-style: normal;
             font-synthesis: none;
-            font-size: 9px;
+            font-size: 12px;
             font-weight: 900;
-            padding: 0 4px;
-            border-radius: 8px;
+            padding: 0 5px;
+            border-radius: 10px;
             letter-spacing: 0.2px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1.5px rgba(253, 251, 247, 0.9);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(255, 253, 248, 0.96);
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
             pointer-events: none;
             line-height: 1;
             font-variant-numeric: tabular-nums;
@@ -531,8 +541,8 @@
         /* Патч 4.9.1: inline SVG-иконка подарка в бейдже зарядов вместо системного эмодзи */
         .booster-badge .badge-gift {
             display: block;
-            width: 9px;
-            height: 9px;
+            width: 11px;
+            height: 11px;
             flex: 0 0 auto;
         }
 
@@ -541,8 +551,11 @@
             line-height: 1;
         }
 
+        /* Патч 4.13: израсходованный заряд — серый, но контраст цифры сохранён
+           (было #9CA3AF со белым текстом 2.3:1, стало #6B7280 — 4.2:1). */
         .booster-badge.used {
-            background: #9CA3AF;
+            background: #6B7280;
+            color: #F3F4F6;
         }
         /* Патч 4.7: канвас-обёртка лежит ВЫШЕ принта-лапки (z-index 2), поэтому
            коты и белый прицел рисуются поверх картонного штампа. */
@@ -1217,12 +1230,14 @@
                 height: 30px;
             }
 
+            /* Патч 4.13: на узких экранах бейдж остаётся крупным (12px, 24×20),
+               сдвиг внутрь плитки 2px — плашка не режется по краю на 360×640. */
             .booster-badge {
-                font-size: 9px;
-                min-width: 17px;
-                height: 15px;
-                bottom: 1px;
-                right: 1px;
+                font-size: 12px;
+                min-width: 24px;
+                height: 20px;
+                bottom: 2px;
+                right: 2px;
             }
 
             /* Патч 4.2: полоса эволюции на узких телефонах — 11 слотов по 28 px,
@@ -2510,7 +2525,7 @@
 
         // Патч 4.9.1: компактная inline SVG-иконка подарка вместо системного эмодзи U+1F381 —
         // одинаково рендерится на Android / iOS / ПК и не ломает вёрстку бейджа.
-        const GIFT_ICON_SVG = '<svg class="badge-gift" viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+        const GIFT_ICON_SVG = '<svg class="badge-gift" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
             + '<rect x="3" y="8" width="18" height="4" rx="1"></rect>'
             + '<path d="M5 12v9h14v-9"></path>'
             + '<path d="M12 8v13"></path>'
