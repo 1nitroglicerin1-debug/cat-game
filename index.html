@@ -1720,7 +1720,16 @@
         let restartCount = 0;
         let completedGames = 0;
         let lastInterstitialTime = 0;
-        let lastScoreSentTime = 0;
+        // Патч 4.10: гард серверного рекорда лидерборда.
+        // lbBest — подтверждённый сервером рекорд игрока; null означает «неизвестен» (сеть/гость/таймаут),
+        // и в этом состоянии setScore запрещён, чтобы не затереть рекорд с другого устройства.
+        let lbBest = null;
+        let lbSyncPromise = null;
+        let lbSyncFailStreak = 0;
+        let lastLbSyncAttemptTime = 0;
+        let lbForceResendTimer = null;
+        let isLbSendInFlight = false;
+        let lastLeaderboardSendTime = 0;
         let lastSentLeaderboardScore = 0;
         let isAudioSuspendedForAd = false;
         // Патч 4.9.1: страховочный мьют звука при уходе вкладки в фон / потере фокуса.
@@ -3707,6 +3716,9 @@
                 }
                 writeLocalPlayerData();
                 scheduleCloudSave();
+                // Патч 4.10: во время игры рекорд отправляем с троттлингом (не чаще 1 раза в 5 с),
+                // и только если он реально больше подтверждённого серверного lbBest.
+                if (lbBest === null || bestScore > lbBest) saveScoreToLeaderboard(bestScore, false);
             }
         }
 
@@ -3876,7 +3888,9 @@
             const gameOverEl = document.getElementById('game-over-screen');
             if (gameOverEl) gameOverEl.style.display = 'flex';
             completedGames++;
-            saveScoreToLeaderboard(currentScore);
+            // Патч 4.10: на Game Over — гарантированная досылка рекорда (force), если он побит.
+            // Внутри saveScoreToLeaderboard уходит только Math.floor(bestScore) и только при bestScore > lbBest.
+            saveScoreToLeaderboard(bestScore, true);
             flushPlayerData(true);
             // Патч 4.9: естественная пауза — экран Game Over. Interstitial показываем
             // не раньше 2-й завершённой партии и не чаще, чем раз в 75 секунд.
@@ -5259,6 +5273,10 @@
                         console.log('Лидерборды недоступны', err);
                     }
 
+                    // Патч 4.10: стартовая синхронизация серверного рекорда (не блокирует загрузку игры).
+                    // Успех -> lbBest = max(локальный, облачный, серверный); нет записи -> 0;
+                    // любая другая ошибка -> lbBest остаётся null, и запись в ЛБ запрещена.
+                    syncLeaderboardBest().catch(() => {});
                     // § 1.9 Сохранение настроек и рекорда через ysdk.getPlayer()
                     // Не блокируем старт игры ожиданием ответа сервера
                     initPlayer().catch(() => {});
@@ -5338,6 +5356,10 @@
                 try {
                     bestScore = parseInt(localStorage.getItem('cats_best_score') || '0', 10);
                 } catch(e) {}
+            }
+            // Патч 4.10: если серверный рекорд лидерборда уже синхронизирован — берём максимум
+            if (lbBest !== null && isFinite(lbBest)) {
+                bestScore = Math.max(bestScore || 0, lbBest);
             }
             try {
                 const storedMute = localStorage.getItem('cats_is_muted');
@@ -5506,6 +5528,16 @@
             });
         }
 
+        /* LB-GUARD-BLOCK:BEGIN */
+        // Патч 4.10: гард серверного рекорда в лидерборде.
+        // Раньше setScore вызывался сырым currentScore текущей сессии — новая сессия с меньшим
+        // результатом затирала рекорд. Теперь в ЛБ уходит только Math.floor(bestScore) и только
+        // если он строго больше подтверждённого серверного рекорда lbBest.
+        const LB_SEND_INTERVAL = 5000;           // троттлинг setScore во время игры: не чаще 1 раза в 5 секунд
+        const LB_READ_TIMEOUT = 5000;            // таймаут чтения рекорда игрока
+        const LB_MIN_PLATFORM_GAP = 1000;        // технический лимит Яндекса: не чаще 1 запроса в секунду
+        const LB_SYNC_RETRY_INTERVAL = 15000;    // пауза между повторными досинхронизациями после двух неудач
+
         // Yandex Games SDK v2: актуальный объект лидербордов — ysdk.leaderboards
         function getLeaderboard() {
             try {
@@ -5517,7 +5549,6 @@
         }
 
         // Запись рекорда — только методы SDK v2 (ysdk.leaderboards.setScore) или старый фолбэк (setLeaderboardScore).
-        // Лимит Яндекса: не чаще одного запроса в секунду, поэтому дополнительно троттлим по времени.
         function isLegacyLeaderboard(lb) {
             return lb && typeof lb.setScore !== 'function' && typeof lb.setLeaderboardScore === 'function';
         }
@@ -5529,20 +5560,166 @@
             return !!(lb && (typeof lb.getEntries === 'function' || typeof lb.setScore === 'function'));
         }
 
-        async function saveScoreToLeaderboard(score) {
-            if (!score || score <= 0) return;
-            if (score <= lastSentLeaderboardScore) return;
+        // Код ошибки лидерборда Яндекс прячет в разных полях: err.code / err.data.code / err.message.
+        function extractLbErrorCode(err) {
+            try {
+                if (!err) return null;
+                if (typeof err === 'string') {
+                    return err.toUpperCase().indexOf('LEADERBOARD_PLAYER_NOT_PRESENT') !== -1
+                        ? 'LEADERBOARD_PLAYER_NOT_PRESENT' : null;
+                }
+                const chunks = [err.code, err.errorCode, err.message, err.description, err.reason, err.error];
+                if (err.data && typeof err.data === 'object') {
+                    chunks.push(err.data.code, err.data.message, err.data.description);
+                }
+                for (let i = 0; i < chunks.length; i++) {
+                    const c = chunks[i];
+                    if (typeof c === 'string' && c.toUpperCase().indexOf('LEADERBOARD_PLAYER_NOT_PRESENT') !== -1) {
+                        return 'LEADERBOARD_PLAYER_NOT_PRESENT';
+                    }
+                }
+                if (typeof err.code === 'string' && err.code) return err.code;
+                if (err.data && typeof err.data.code === 'string' && err.data.code) return err.data.code;
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Чтение серверного рекорда игрока в лидерборде 'topscores'.
+        // { ok: true, score } — рекорд подтверждён сервером (0, если записи ещё нет);
+        // { ok: false } — сеть/таймаут/гость: рекорд НЕИЗВЕСТЕН, lbBest остаётся null.
+        function fetchLeaderboardBest() {
+            return new Promise((resolve) => {
+                let isSettled = false;
+                let timerId = null;
+                const finish = (res) => {
+                    if (isSettled) return;
+                    isSettled = true;
+                    if (timerId) { clearTimeout(timerId); timerId = null; }
+                    resolve(res);
+                };
+                timerId = setTimeout(() => finish({ ok: false, reason: 'timeout' }), LB_READ_TIMEOUT);
+
+                try {
+                    const lb = getLeaderboard();
+                    if (!lb) { finish({ ok: false, reason: 'no-leaderboard' }); return; }
+
+                    let reader = null;
+                    if (typeof lb.getPlayerEntry === 'function') {
+                        reader = lb.getPlayerEntry.bind(lb);
+                    } else if (typeof lb.getLeaderboardPlayerEntry === 'function') {
+                        reader = lb.getLeaderboardPlayerEntry.bind(lb);
+                    }
+                    if (!reader) { finish({ ok: false, reason: 'no-reader' }); return; }
+
+                    Promise.resolve(reader('topscores')).then((entry) => {
+                        if (!entry) { finish({ ok: true, score: 0 }); return; }
+                        const raw = Number(entry.score);
+                        if (isFinite(raw) && raw >= 0) {
+                            finish({ ok: true, score: Math.floor(raw) });
+                        } else {
+                            finish({ ok: false, reason: 'bad-entry' });
+                        }
+                    }).catch((err) => {
+                        if (extractLbErrorCode(err) === 'LEADERBOARD_PLAYER_NOT_PRESENT') {
+                            finish({ ok: true, score: 0 });
+                        } else {
+                            finish({ ok: false, reason: extractLbErrorCode(err) || 'read-error' });
+                        }
+                    });
+                } catch (err) {
+                    finish({ ok: false, reason: extractLbErrorCode(err) || 'read-throw' });
+                }
+            });
+        }
+
+        // Синхронизация lbBest с сервером. При любой ошибке lbBest = null (НЕ обнуляем рекорд).
+        // Первые две попытки (старт игры + первая досинхронизация при записи) идут сразу,
+        // дальше — не чаще раза в LB_SYNC_RETRY_INTERVAL, чтобы не спамить SDK в офлайне.
+        function syncLeaderboardBest() {
+            if (lbSyncPromise) return lbSyncPromise;
             const now = Date.now();
-            if (now - lastScoreSentTime < 1000) return;
+            if (lbSyncFailStreak >= 2 && (now - lastLbSyncAttemptTime) < LB_SYNC_RETRY_INTERVAL) {
+                return Promise.resolve(lbBest);
+            }
+            lastLbSyncAttemptTime = now;
+            lbSyncPromise = fetchLeaderboardBest().then((res) => {
+                lbSyncPromise = null;
+                if (res && res.ok) {
+                    lbSyncFailStreak = 0;
+                    lbBest = Math.max(0, Math.floor(res.score));
+                    const prevBest = bestScore || 0;
+                    bestScore = Math.max(prevBest, lbBest);
+                    if (bestScore > prevBest) {
+                        const bestEl = document.getElementById('best-val');
+                        if (bestEl) bestEl.innerText = bestScore;
+                        writeLocalPlayerData();
+                        scheduleCloudSave();
+                    }
+                } else {
+                    lbSyncFailStreak++;
+                    lbBest = null;
+                }
+                return lbBest;
+            }).catch(() => {
+                lbSyncPromise = null;
+                lbSyncFailStreak++;
+                lbBest = null;
+                return null;
+            });
+            return lbSyncPromise;
+        }
+
+        // Отложенный повтор гарантированной досылки (если в момент Game Over запрос уже был в полёте)
+        function scheduleForceLbResend(delayMs) {
+            if (lbForceResendTimer) return;
+            lbForceResendTimer = setTimeout(() => {
+                lbForceResendTimer = null;
+                saveScoreToLeaderboard(bestScore, true);
+            }, Math.max(LB_MIN_PLATFORM_GAP, delayMs || 0));
+        }
+
+        // Запись рекорда. ВСЕГДА отправляем Math.floor(bestScore), а не сырой счёт текущей сессии.
+        // Гарды: lbBest === null (серверный рекорд неизвестен) -> одна досинхронизация, и если
+        // она не удалась, setScore НЕ вызывается (иначе затрём рекорд с другого устройства);
+        // отправка строго при score > lbBest; троттлинг 5 секунд во время игры,
+        // на Game Over (force) — гарантированная досылка с соблюдением лимита 1 запрос/сек.
+        async function saveScoreToLeaderboard(score, forceFlag) {
+            const force = forceFlag === true;
+            if (isLbSendInFlight) {
+                if (force) scheduleForceLbResend(LB_MIN_PLATFORM_GAP);
+                return;
+            }
+
+            if (lbBest === null) {
+                await syncLeaderboardBest();
+                if (lbBest === null) return;
+            }
+
+            const scoreToSend = Math.floor(Number(bestScore) || 0);
+            if (!(scoreToSend > 0)) return;
+            if (scoreToSend <= lbBest) return;
+            if (scoreToSend <= lastSentLeaderboardScore) return;
+
+            const now = Date.now();
+            const minGap = force ? LB_MIN_PLATFORM_GAP : LB_SEND_INTERVAL;
+            const sinceLastSend = now - lastLeaderboardSendTime;
+            if (sinceLastSend < minGap) {
+                if (!force) return;
+                scheduleForceLbResend(minGap - sinceLastSend);
+                return;
+            }
 
             try {
                 const lb = getLeaderboard();
                 if (!lb) return;
 
                 if (isLegacyLeaderboard(lb)) {
-                    lastScoreSentTime = now;
-                    await lb.setLeaderboardScore('topscores', score);
-                    lastSentLeaderboardScore = score;
+                    lastLeaderboardSendTime = Date.now();
+                    await lb.setLeaderboardScore('topscores', scoreToSend);
+                    lastSentLeaderboardScore = scoreToSend;
+                    lbBest = Math.max(lbBest, scoreToSend);
                     return;
                 }
 
@@ -5558,20 +5735,26 @@
                 }
 
                 if (typeof lb.setScore !== 'function') return;
-                lastScoreSentTime = now;
-                await lb.setScore('topscores', score);
-                lastSentLeaderboardScore = score;
+                isLbSendInFlight = true;
+                lastLeaderboardSendTime = Date.now();
+                await lb.setScore('topscores', scoreToSend);
+                lastSentLeaderboardScore = scoreToSend;
+                lbBest = Math.max(lbBest, scoreToSend);
             } catch (err) {
                 console.log('Ошибка записи рекорда', err);
+            } finally {
+                isLbSendInFlight = false;
             }
         }
 
         // Досылка рекорда перед рестартом и при уходе со страницы (visibilitychange / pagehide)
-        function flushScoreToLeaderboard() {
-            if (currentScore > lastSentLeaderboardScore) {
-                saveScoreToLeaderboard(currentScore);
-            }
+        function flushScoreToLeaderboard(force) {
+            const target = Math.floor(Number(bestScore) || 0);
+            if (!(target > 0)) return;
+            if (lbBest !== null && target <= lbBest) return;
+            saveScoreToLeaderboard(bestScore, typeof force === 'boolean' ? force : true);
         }
+        /* LB-GUARD-BLOCK:END */
 
         function renderLeaderboardEntries(res, listContainer) {
             const t = translations[currentLang];
