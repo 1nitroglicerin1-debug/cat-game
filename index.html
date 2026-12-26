@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Cat Suika Game - Yandex Edition</title>
     <!-- Патч 4.5: иконка вкладки из готового спрайта — убирает 404 по favicon.ico -->
-    <link rel="icon" type="image/webp" href="./assets/cat1.webp?v=411">
+    <link rel="icon" type="image/webp" href="./assets/cat1.webp?v=412">
     <!-- Matter.js Physics Engine (Патч 4.8: только локальный файл, внешний CDN-фолбэк удалён) -->
-    <script src="assets/matter.min.js?v=411"></script>
+    <script src="assets/matter.min.js?v=412"></script>
     
     <!-- Yandex Games SDK: неблокирующая загрузка (в ZIP-билде площадка отдаёт /sdk.js).
          onerror — безопасный офлайн-фолбэк при локальном запуске вне площадки Яндекса -->
@@ -34,7 +34,7 @@
             padding-bottom: env(safe-area-inset-bottom, 0px);
             overflow: hidden;
             background-color: #FDFBF7;
-            background-image: url('./assets/bg.webp?v=411');
+            background-image: url('./assets/bg.webp?v=412');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -60,7 +60,7 @@
 
         @media (orientation: portrait) {
             body {
-                background-image: url('./assets/bg-mobile.webp?v=411');
+                background-image: url('./assets/bg-mobile.webp?v=412');
             }
         }
 
@@ -96,9 +96,10 @@
             will-change: transform;
         }
 
-        /* Патч 4.6: #top-panel — ОДНА горизонтальная строка по ширине стакана (406 px):
-           карточка счёта (flex: 1) + 3 квадратные кнопки 62×62 + карточка «СЛЕД.».
-           Двухэтажный стек .center-controls убран, шапка стала вдвое ниже. */
+        /* Патч 4.12: #top-panel — один ровный ряд из пяти плиток HUD:
+           счёт (118×66, пропорции спрайта 287×160) + Метёлка, Встряхнуть,
+           Настройки и СЛЕД. (по 66×66). Белых карточек больше нет — рамку
+           и пергамент рисует сам спрайт, поэтому каймы и overflow не возникает. */
         #top-panel {
             width: 406px;
             display: flex;
@@ -106,7 +107,7 @@
             flex-wrap: nowrap;
             align-items: center;
             justify-content: space-between;
-            gap: 5px;
+            gap: 4px;
             margin-bottom: 10px;
             z-index: 10;
         }
@@ -119,93 +120,129 @@
             color: #5D4037; 
         }
 
-        /* Патч 4.6: карточка счёта в однострочном HUD — компактная, flex: 1,
-           без переноса и вылезания длинных чисел (score 99999 на ru/en/tr). */
-        .score-box {
-            flex: 1 1 auto;
-            min-width: 106px;
-            padding: 6px 8px;
-            /* Патч 4.7.1: шрифт карточки счёта жёстко приравнен к «СЛЕД.» и #evo-toast —
-               тот же стек, normal-начертание (никакого синтетического курсива на Android),
-               валидный вес 700 вместо нестандартного 800. */
+        /* Патч 4.12: плитка HUD — прозрачная кнопка 66×66, внутри только спрайт. */
+        .hud-tile {
+            position: relative;
+            flex: 0 0 auto;
+            width: 66px;
+            height: 66px;
+            padding: 0;
+            margin: 0;
+            border: none;
+            border-radius: 16px;
+            background: transparent;
+            box-shadow: none;
             font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', Arial, sans-serif;
             font-style: normal;
             font-synthesis: none;
-            font-size: 16px;
-            font-weight: 700;
+            color: #5D4037;
+            cursor: pointer;
+            touch-action: manipulation;
+            z-index: 12;
+            transition: transform 0.12s ease-out, filter 0.12s ease-out;
+        }
+
+        .hud-tile > .hud-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+            pointer-events: none;
+            -webkit-user-drag: none;
+        }
+
+        .hud-tile > span { pointer-events: none; }
+
+        /* Плитка счёта: 118 / 66 = 1.788 против 287 / 160 = 1.794 у спрайта —
+           расхождение меньше половины процента, рамка не плывёт. */
+        .hud-tile.hud-score {
+            width: 118px;
+            border-radius: 18px;
+            overflow: hidden;
+            cursor: default;
+        }
+
+        .hud-tile.hud-score > .hud-bg { object-fit: fill; }
+
+        /* Свободное поле пергамента над короной и слотом: 11%..62% высоты спрайта. */
+        .hud-score-inner {
+            position: absolute;
+            left: 5%;
+            right: 5%;
+            top: 11%;
+            bottom: 38%;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            width: auto;
-            height: 72px;
-            transition: transform 0.2s ease-in;
             gap: 1px;
-            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .hud-score-label {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #8A6238;
+            line-height: 1;
             white-space: nowrap;
-        }
-
-        /* Патч 4.7.1: вложенные строки счёта наследуют тот же normal-стиль и вес */
-        .score-box > div,
-        .score-box > div > span {
-            font-family: inherit;
-            font-style: normal;
-            font-weight: inherit;
-            white-space: nowrap;
-            font-variant-numeric: tabular-nums;
-            letter-spacing: -0.2px;
-            line-height: 1.15;
-        }
-
-        .score-box > div:first-child {
-            font-size: 13px;
-        }
-
-        .score-box > div:last-child {
-            font-size: 11px;
-        }
-        
-        .score-pop {
-            transform: scale(1.15);
-            transition: transform 0.1s ease-out;
+            text-shadow: 0 1px 0 rgba(255, 252, 244, 0.85);
         }
 
         #score-val {
-            color: #D35400; 
-            font-variant-numeric: tabular-nums; 
+            font-size: 21px;
+            font-weight: 900;
+            color: #D2450B;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.02;
+            letter-spacing: -0.5px;
+            white-space: nowrap;
+            text-shadow: 0 1px 0 rgba(255, 252, 244, 0.9);
+        }
+
+        .score-pop {
+            transform: scale(1.12);
+            transition: transform 0.1s ease-out;
+        }
+
+        /* Вдавленный слот справа от короны: 27%..95% ширины, 64%..80% высоты. */
+        .hud-best-slot {
+            position: absolute;
+            left: 27%;
+            right: 5%;
+            top: 64%;
+            bottom: 20%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            pointer-events: none;
         }
 
         #best-val {
-            color: #795548;
+            font-size: 10px;
+            font-weight: 900;
+            color: #7A4A22;
             font-variant-numeric: tabular-nums;
+            line-height: 1;
+            letter-spacing: -0.2px;
+            white-space: nowrap;
         }
 
-        /* Патч 4.6: три кнопки (Метёлка, Встряхнуть, Настройки) — в ОДИН ряд.
-           Порядок задаётся flex-order: бустеры слева, шестерёнка справа. */
-        #btn-settings { order: 2; }
-        .booster-panel { order: 1; }
+        /* Патч 4.12: состояние «заряд израсходован» — приглушаем только сам спрайт,
+           рамка-карточка остаётся читаемой. */
+        .hud-tile.disabled { cursor: not-allowed; }
+        .hud-tile.disabled > .hud-bg { opacity: 0.45; filter: grayscale(0.85); }
 
-        .center-controls {
-            flex: 0 0 auto;
-            display: flex;
-            flex-direction: row;
-            flex-wrap: nowrap;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            margin-top: 0;
-        }
+        /* Патч 4.12: нажатие — чистое проседание плитки. */
+        .hud-tile:active { transform: scale(0.93); }
+        .hud-tile.hud-score:active { transform: none; }
 
-        /* Патч 4: ряд бустеров в HUD (Метёлка + Встряхнуть) — только ряд, без margin */
-        .booster-panel {
-            display: flex;
-            flex-direction: row;
-            flex-wrap: nowrap;
-            gap: 5px;
-            align-items: center;
-            justify-content: center;
-        }
-
+        /* Точка ежедневной награды на плитке настроек. */
+        #btn-settings { position: relative; }
         /* Патч 4: индикация опасности — мягкое свечение рамки стакана */
         #game-container.danger {
             box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.5),
@@ -231,20 +268,48 @@
             animation: shakeFieldWobble 0.24s linear 0s 5;
         }
 
-        .btn-ctrl {
-            width: 62px;
-            height: 62px;
+        /* Патч 4.12: порядок плиток в ряду — счёт, Метёлка, Встряхнуть,
+           Настройки, СЛЕД. Порядок задаётся flex-order, разметка не меняется. */
+        .booster-panel { order: 1; }
+        #btn-settings { order: 2; }
+        .center-controls {
+            flex: 0 0 auto;
             display: flex;
-            justify-content: center;
+            flex-direction: row;
+            flex-wrap: nowrap;
             align-items: center;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 0;
+            order: 1;
+        }
+
+        .booster-panel {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            gap: 4px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Патч 4.12: белой карточки у кнопок HUD больше нет — фон, рамку и
+           пергамент рисует сам WebP-спрайт. Класс .btn-ctrl остался ради
+           совместимости с обработчиками и модалками. */
+        .btn-ctrl {
+            width: 66px;
+            height: 66px;
+            display: block;
             cursor: pointer;
             color: #D35400;
-            transition: all 0.2s;
+            transition: transform 0.12s ease-out;
             padding: 0;
             flex-shrink: 0;
             position: relative;
-            background: rgba(253, 251, 247, 0.95);
-            border-radius: 14px;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            border-radius: 16px;
             touch-action: manipulation;
             z-index: 12;
         }
@@ -253,13 +318,13 @@
             pointer-events: none;
         }
 
+        /* Нажатие плитки — чистое проседание, без смены фона. */
         .btn-ctrl:active {
-            transform: scale(0.9);
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transform: scale(0.93);
         }
 
         .btn-ctrl:hover {
-            background: rgba(211, 84, 0, 0.1);
+            background: transparent;
         }
 
         .btn-ctrl.disabled {
@@ -268,59 +333,87 @@
             filter: grayscale(0.8);
         }
 
+        /* Патч 4.12: плитка «СЛЕД.» — спрайт hud_next.webp (66×66) с верхней
+           плашкой под заголовок и круглым углублением под превью кота.
+           Координаты сняты с самого спрайта: плашка 5%..28% высоты,
+           центр круга (50%, 60%), внешний диаметр 54%. */
         .next-box-container {
-            justify-self: start;
+            position: relative;
             flex: 0 0 auto;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            padding: 6px;
-            width: 84px;
-            height: 72px;
+            width: 66px;
+            height: 66px;
+            padding: 0;
+            margin: 0;
+            border: none;
+            background: transparent;
+            box-shadow: none;
+            border-radius: 16px;
+            overflow: hidden;
+            order: 2;
+        }
+
+        .next-box-container > .hud-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+            pointer-events: none;
+            -webkit-user-drag: none;
         }
 
         .next-label {
-            font-weight: 900;
-            font-size: 12px;
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            top: 5%;
+            height: 23%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', Arial, sans-serif;
+            font-style: normal;
+            font-synthesis: none;
+            font-weight: 800;
+            font-size: 8px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            color: #5D4037;
+            letter-spacing: 0.3px;
+            color: #7A4A22;
             line-height: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            pointer-events: none;
         }
 
-        /* Патч 4.2: flex-shrink: 0 + aspect-ratio обязательны — иначе колонка .next-box-container
-           сжимала слот по высоте (56x45), и спрайт в круглой рамке обрезался по низу. */
+        /* Круг под превью кота лежит ровно в углублении спрайта. */
         .next-img-wrapper {
-            position: relative;
-            flex: 0 0 auto;
-            background: #F3E5D0;
-            border: 2px dashed rgba(168, 120, 74, 0.55);
-            width: 44px;
-            height: 44px;
-            min-width: 44px;
-            min-height: 44px;
-            aspect-ratio: 1 / 1;
+            position: absolute;
+            left: 50%;
+            top: 60%;
+            width: 34px;
+            height: 34px;
+            transform: translate(-50%, -50%);
             border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
             overflow: hidden;
-            box-shadow: inset 0 2px 5px rgba(140, 96, 54, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            pointer-events: none;
         }
-        
-        /* Патч 4.2: спрайты cat1..cat11 — кадр 16:9 с прозрачными полями (кот занимает
-           лишь 44-53% ширины и 82-97% высоты кадра). Слот — круг 56 px с overflow:hidden,
-           картинка вписывается через object-fit: cover и ужимается zoom так, чтобы
-           непрозрачный круг кота занимал ~86% диаметра слота без обрезки ушей. */
+
+        /* Спрайты cat1..cat11 — кадр 16:9 с прозрачными полями (кот занимает
+           44-53% ширины и 82-97% высоты кадра), поэтому вписываем через cover. */
         #next-item-img {
             width: 100%;
             height: 100%;
             display: block;
             object-fit: cover;
             object-position: center;
-            pointer-events: none; 
+            pointer-events: none;
         }
 
         /* Патч 4.7: стакан-коробка. Геометрия НЕ менялась: рабочая область 370×700,
@@ -402,37 +495,37 @@
             -webkit-user-select: none;
         }
 
-        /* Патч 4.4: цветные эмодзи на кнопках бустеров вместо SVG */
-        .booster-emoji {
-            display: block;
-            font-size: 23px;
-            line-height: 1;
-            pointer-events: none;
-            flex: 0 0 auto;
-            font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-            transform: translate(-1px, -2px);
-            filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
-        }
+        /* Патч 4.12: эмодзи на плитках бустеров заменены спрайтами
+           hud_broom.webp / hud_shake.webp — класс .booster-emoji оставлен
+           пустым, чтобы старые ссылки в JS не ломались. */
+        .booster-emoji { display: none; }
 
+        /* Живой оверлей-бейдж зарядов в правом нижнем углу плитки. */
         .booster-badge {
             position: absolute;
-            bottom: -3px;
-            right: -3px;
+            bottom: 1px;
+            right: 1px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 2px;
+            min-width: 18px;
+            height: 16px;
             background: linear-gradient(135deg, #10B981, #059669);
             color: white;
+            font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', Arial, sans-serif;
+            font-style: normal;
+            font-synthesis: none;
             font-size: 9px;
             font-weight: 900;
-            padding: 2px 4px;
-            border-radius: 6px;
-            letter-spacing: 0.5px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+            padding: 0 4px;
+            border-radius: 8px;
+            letter-spacing: 0.2px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1.5px rgba(253, 251, 247, 0.9);
             pointer-events: none;
             line-height: 1;
             font-variant-numeric: tabular-nums;
+            z-index: 2;
         }
 
         /* Патч 4.9.1: inline SVG-иконка подарка в бейдже зарядов вместо системного эмодзи */
@@ -1112,33 +1205,24 @@
                 margin-bottom: 8px;
             }
 
-            .score-box {
-                min-width: 100px;
-            }
-
-            /* Патч 4.6: три кнопки 62 логических px; при scale ~0.72 на 360×640
-               62 * 0.72 ≈ 44.6 CSS px — норма тач-целей >= 44 CSS px соблюдена. */
+            /* Патч 4.12: на узких экранах ряд плиток тот же (118 + 4×66 + 4×4 = 398 ≤ 406),
+               поэтому переопределяются только размеры подписей внутри спрайтов. */
             .btn-ctrl {
-                width: 62px;
-                height: 62px;
+                width: 66px;
+                height: 66px;
             }
 
-            /* Компактная шестерёнка настроек, чтобы иконка не распирала кнопку */
             #btn-settings svg {
                 width: 30px;
                 height: 30px;
             }
-            /* Патч 4.6: эмодзи бустеров по центру кнопки 62×62 */
-            .booster-emoji {
-                font-size: 26px;
-                transform: translate(-1px, -2px);
-            }
 
             .booster-badge {
-                font-size: 10px;
-                padding: 3px 5px;
-                bottom: -3px;
-                right: -3px;
+                font-size: 9px;
+                min-width: 17px;
+                height: 15px;
+                bottom: 1px;
+                right: 1px;
             }
 
             /* Патч 4.2: полоса эволюции на узких телефонах — 11 слотов по 28 px,
@@ -1198,38 +1282,43 @@
     <div id="stage">
     <div id="app-wrapper">
         <div id="top-panel">
-            <div class="solid-panel score-box" id="score-box">
-                <div style="font-size:13px; line-height:1.2;">
-                    <span id="i18n-score">Счет:</span> <span id="score-val">0</span>
+            <!-- Патч 4.12: счёт — спрайт hud_score.webp. Сверху подпись и крупное
+                 число (tabular-nums), внизу справа от короны — рекорд без слова «Рекорд:». -->
+            <div class="hud-tile hud-score" id="score-box">
+                <img class="hud-bg" src="./assets/hud_score.webp?v=412" alt="" aria-hidden="true" draggable="false">
+                <div class="hud-score-inner">
+                    <span class="hud-score-label" id="i18n-score">Счёт</span>
+                    <span id="score-val">0</span>
                 </div>
-                <div style="font-size:11px; opacity:0.85; line-height:1.2;">
-                    <span id="i18n-best">Рекорд:</span> <span id="best-val">0</span>
+                <div class="hud-best-slot">
+                    <span id="best-val">0</span>
                 </div>
             </div>
-            
+
             <div class="center-controls">
-                <button class="solid-panel btn-ctrl" id="btn-settings" onclick="openSettings(event)" title="Settings" aria-label="Settings">    
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                    </svg>
+                <!-- Настройки -->
+                <button class="hud-tile btn-ctrl" id="btn-settings" onclick="openSettings(event)" title="Settings" aria-label="Settings">
+                    <img class="hud-bg" src="./assets/hud_settings.webp?v=412" alt="" aria-hidden="true" draggable="false">
                     <span class="daily-dot" id="daily-dot" aria-hidden="true"></span>
                 </button>
-                <!-- Патч 4: панель бустеров — Метёлка + Встряхнуть -->
+                <!-- Патч 4.12: панель бустеров — Метёлка + Встряхнуть, спрайты вместо эмодзи -->
                 <div class="booster-panel">
-                    <button id="btn-undo-booster" class="solid-panel btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать любого котика (1 раз за игру)" aria-label="Убрать любого котика (1 раз за игру)">
-                        <span class="booster-emoji" aria-hidden="true">🧹</span>
+                    <button id="btn-undo-booster" class="hud-tile btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать любого котика (1 раз за игру)" aria-label="Убрать любого котика (1 раз за игру)">
+                        <img class="hud-bg" src="./assets/hud_broom.webp?v=412" alt="" aria-hidden="true" draggable="false">
                         <span id="booster-badge-count" class="booster-badge">1/1</span>
                     </button>
 
-                    <button id="btn-shake-booster" class="solid-panel btn-ctrl booster-btn" onclick="openShakeModal(event)" title="Встряхнуть стакан (1 раз за игру)" aria-label="Встряхнуть стакан (1 раз за игру)">
-                        <span class="booster-emoji" aria-hidden="true">🌀</span>
+                    <button id="btn-shake-booster" class="hud-tile btn-ctrl booster-btn" onclick="openShakeModal(event)" title="Встряхнуть стакан (1 раз за игру)" aria-label="Встряхнуть стакан (1 раз за игру)">
+                        <img class="hud-bg" src="./assets/hud_shake.webp?v=412" alt="" aria-hidden="true" draggable="false">
                         <span id="shake-badge-count" class="booster-badge">1/1</span>
                     </button>
                 </div>
             </div>
 
-            <div class="solid-panel next-box-container">
+            <!-- Патч 4.12: СЛЕД. — спрайт hud_next.webp, заголовок в верхней плашке,
+                 превью кота в круглом углублении по центру. -->
+            <div class="next-box-container">
+                <img class="hud-bg" src="./assets/hud_next.webp?v=412" alt="" aria-hidden="true" draggable="false">
                 <div class="next-label" id="i18n-next">След.</div>
                 <div class="next-img-wrapper">
                     <img id="next-item-img" src="" alt="Next Cat" draggable="false">
@@ -1361,17 +1450,17 @@
              и не залезает на игровое поле с активным котом. -->
         <div class="evo-strip-wrap">
             <div id="evo-strip" aria-hidden="true">
-                <img class="evo-icon" draggable="false" src="./assets/cat1.webp?v=411" data-level="0" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat2.webp?v=411" data-level="1" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat3.webp?v=411" data-level="2" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat4.webp?v=411" data-level="3" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat5.webp?v=411" data-level="4" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat6.webp?v=411" data-level="5" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat7.webp?v=411" data-level="6" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat8.webp?v=411" data-level="7" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat9.webp?v=411" data-level="8" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat10.webp?v=411" data-level="9" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat11.webp?v=411" data-level="10" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat1.webp?v=412" data-level="0" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat2.webp?v=412" data-level="1" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat3.webp?v=412" data-level="2" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat4.webp?v=412" data-level="3" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat5.webp?v=412" data-level="4" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat6.webp?v=412" data-level="5" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat7.webp?v=412" data-level="6" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat8.webp?v=412" data-level="7" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat9.webp?v=412" data-level="8" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat10.webp?v=412" data-level="9" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat11.webp?v=412" data-level="10" alt="">
             </div>
 
             <div id="evo-toast" role="status" aria-live="polite">
@@ -1385,7 +1474,7 @@
     <script>
         const translations = {
             ru: {
-                score: "Счет:",
+                score: "Счёт",
                 best: "Рекорд:",
                 next: "След.",
                 pause_title: "ПАУЗА",
@@ -1447,8 +1536,8 @@
                 daily_open: "ЕЖЕДНЕВНЫЙ БОНУС"
             },
             en: {
-                score: "Score:",
-                best: "Best:",
+                score: "Score",
+                best: "Best",
                 next: "Next",
                 pause_title: "PAUSE",
                 continue: "CONTINUE",
@@ -1509,8 +1598,8 @@
                 daily_open: "DAILY BONUS"
             },
             tr: {
-                score: "Puan:",
-                best: "En İyi:",
+                score: "Puan",
+                best: "En İyi",
                 next: "Sıradaki",
                 pause_title: "DURAKLATILDI",
                 continue: "DEVAM ET",
@@ -2729,17 +2818,17 @@
         // эквивалентный диаметр круглого туловища (уши/хвост его не искажают).
         // offsetX = 0.5 - cx/imgWidth, offsetY = 0.5 - cy/imgHeight — поправка центра масс.
         const CAT_LEVELS = [
-            { level: 0, imgSrc: './assets/cat1.webp?v=411', radius: 22, color: '#FFC0CB', points: 0, img: null, renderScale: 1.242, offsetX: 0.0020, offsetY: 0.0023 },
-            { level: 1, imgSrc: './assets/cat2.webp?v=411', radius: 26, color: '#FFD700', points: 10, img: null, renderScale: 1.231, offsetX: 0.0013, offsetY: -0.0202 },
-            { level: 2, imgSrc: './assets/cat3.webp?v=411', radius: 30, color: '#FFA07A', points: 30, img: null, renderScale: 1.257, offsetX: 0.0023, offsetY: -0.0083 },
-            { level: 3, imgSrc: './assets/cat4.webp?v=411', radius: 36, color: '#98FB98', points: 60, img: null, renderScale: 1.253, offsetX: -0.0001, offsetY: -0.0097 },
-            { level: 4, imgSrc: './assets/cat5.webp?v=411', radius: 43, color: '#20B2AA', points: 100, img: null, renderScale: 1.254, offsetX: 0.0001, offsetY: -0.0097 },
-            { level: 5, imgSrc: './assets/cat6.webp?v=411', radius: 51, color: '#87CEFA', points: 150, img: null, renderScale: 1.197, offsetX: 0.0015, offsetY: -0.0022 },
-            { level: 6, imgSrc: './assets/cat7.webp?v=411', radius: 58, color: '#9370DB', points: 210, img: null, renderScale: 1.080, offsetX: 0.0008, offsetY: -0.0003 },
-            { level: 7, imgSrc: './assets/cat8.webp?v=411', radius: 66, color: '#DDA0DD', points: 280, img: null, renderScale: 1.079, offsetX: 0.0008, offsetY: 0.0002 },
-            { level: 8, imgSrc: './assets/cat9.webp?v=411', radius: 75, color: '#F08080', points: 360, img: null, renderScale: 1.200, offsetX: 0.0006, offsetY: -0.0022 },
-            { level: 9, imgSrc: './assets/cat10.webp?v=411', radius: 84, color: '#FF69B4', points: 450, img: null, renderScale: 1.199, offsetX: 0.0005, offsetY: -0.0078 },
-            { level: 10, imgSrc: './assets/cat11.webp?v=411', radius: 94, color: '#FF4500', points: 550, img: null, renderScale: 1.066, offsetX: 0.0003, offsetY: 0.0004 }
+            { level: 0, imgSrc: './assets/cat1.webp?v=412', radius: 22, color: '#FFC0CB', points: 0, img: null, renderScale: 1.242, offsetX: 0.0020, offsetY: 0.0023 },
+            { level: 1, imgSrc: './assets/cat2.webp?v=412', radius: 26, color: '#FFD700', points: 10, img: null, renderScale: 1.231, offsetX: 0.0013, offsetY: -0.0202 },
+            { level: 2, imgSrc: './assets/cat3.webp?v=412', radius: 30, color: '#FFA07A', points: 30, img: null, renderScale: 1.257, offsetX: 0.0023, offsetY: -0.0083 },
+            { level: 3, imgSrc: './assets/cat4.webp?v=412', radius: 36, color: '#98FB98', points: 60, img: null, renderScale: 1.253, offsetX: -0.0001, offsetY: -0.0097 },
+            { level: 4, imgSrc: './assets/cat5.webp?v=412', radius: 43, color: '#20B2AA', points: 100, img: null, renderScale: 1.254, offsetX: 0.0001, offsetY: -0.0097 },
+            { level: 5, imgSrc: './assets/cat6.webp?v=412', radius: 51, color: '#87CEFA', points: 150, img: null, renderScale: 1.197, offsetX: 0.0015, offsetY: -0.0022 },
+            { level: 6, imgSrc: './assets/cat7.webp?v=412', radius: 58, color: '#9370DB', points: 210, img: null, renderScale: 1.080, offsetX: 0.0008, offsetY: -0.0003 },
+            { level: 7, imgSrc: './assets/cat8.webp?v=412', radius: 66, color: '#DDA0DD', points: 280, img: null, renderScale: 1.079, offsetX: 0.0008, offsetY: 0.0002 },
+            { level: 8, imgSrc: './assets/cat9.webp?v=412', radius: 75, color: '#F08080', points: 360, img: null, renderScale: 1.200, offsetX: 0.0006, offsetY: -0.0022 },
+            { level: 9, imgSrc: './assets/cat10.webp?v=412', radius: 84, color: '#FF69B4', points: 450, img: null, renderScale: 1.199, offsetX: 0.0005, offsetY: -0.0078 },
+            { level: 10, imgSrc: './assets/cat11.webp?v=412', radius: 94, color: '#FF4500', points: 550, img: null, renderScale: 1.066, offsetX: 0.0003, offsetY: 0.0004 }
         ];
 
         const mergeScores = [0, 10, 30, 60, 100, 150, 210, 280, 360, 450, 550];
@@ -2805,10 +2894,10 @@
         let isMuted = false;
         
         const audioPaths = {
-            drop: './assets/drop.mp3?v=411',
-            merge: './assets/merge.mp3?v=411',
-            gameover: './assets/gameover.mp3?v=411',
-            victory: './assets/victory.mp3?v=411'
+            drop: './assets/drop.mp3?v=412',
+            merge: './assets/merge.mp3?v=412',
+            gameover: './assets/gameover.mp3?v=412',
+            victory: './assets/victory.mp3?v=412'
         };
 
         // Ленивая загрузка одного звука: декодируется только когда реально понадобился
