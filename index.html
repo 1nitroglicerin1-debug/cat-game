@@ -100,15 +100,23 @@
            счёт (118×66, пропорции спрайта 287×160) + Метёлка, Встряхнуть,
            Настройки и СЛЕД. (по 66×66). Белых карточек больше нет — рамку
            и пергамент рисует сам спрайт, поэтому каймы и overflow не возникает. */
+        /* Патч 4.14: панель стала выше (74–79 px) — снизу появляется полоса
+           под бейджи зарядов, вынесенные в нижний центр плиток бустеров.
+           Сами плитки не растягиваются (66×66, пропорции спрайтов целы),
+           поэтому они прижаты к верху панели, а свисающие бейджи целиком
+           укладываются в её габарит и не достают до верхней кромки стакана. */
         #top-panel {
             width: 406px;
+            height: clamp(76px, 6.4vw, 79px);
             display: flex;
             flex-direction: row;
             flex-wrap: nowrap;
-            align-items: center;
+            align-items: flex-start;
             justify-content: space-between;
             gap: 4px;
+            padding-top: 2px;
             margin-bottom: 10px;
+            overflow: visible;
             z-index: 10;
         }
 
@@ -166,25 +174,29 @@
 
         .hud-tile.hud-score > .hud-bg { object-fit: fill; }
 
-        /* Свободное поле пергамента над короной и слотом: 11%..62% высоты спрайта. */
+        /* Патч 4.14: поле пергамента под подпись и счёт — 7%..60% высоты спрайта.
+           Подпись прижата к верхней внутренней кромке (flex-start), снизу поле
+           заканчивается там, где начинается слот рекорда, поэтому счёт и рекорд
+           не пересекаются. */
         .hud-score-inner {
             position: absolute;
             left: 5%;
             right: 5%;
-            top: 11%;
-            bottom: 38%;
+            top: 7%;
+            bottom: 46%;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 1px;
+            justify-content: flex-start;
+            gap: 0;
             pointer-events: none;
         }
 
+        /* Патч 4.14: подпись 9px → 10px, прижата к верхнему краю (было по центру поля). */
         .hud-score-label {
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 800;
-            letter-spacing: 0.6px;
+            letter-spacing: 0.5px;
             text-transform: uppercase;
             color: #8A6238;
             line-height: 1;
@@ -192,16 +204,22 @@
             text-shadow: 0 1px 0 rgba(255, 252, 244, 0.85);
         }
 
+        /* Патч 4.14: счёт 21px → 26px (на 360×640 после scale ~18.9px вместо 15.5px).
+           tabular-nums + плотная светлая обводка держат контраст на пергаменте.
+           На 6 и 7 знаках кегль ступенчато ужимается, чтобы число не вылезало из плитки. */
         #score-val {
-            font-size: 21px;
+            font-size: 26px;
             font-weight: 900;
             color: #D2450B;
             font-variant-numeric: tabular-nums;
-            line-height: 1.02;
+            line-height: 0.95;
             letter-spacing: -0.5px;
             white-space: nowrap;
-            text-shadow: 0 1px 0 rgba(255, 252, 244, 0.9);
+            text-shadow: 0 1px 0 rgba(255, 252, 244, 0.95), 0 0 2px rgba(255, 246, 230, 0.85);
         }
+
+        #score-val[data-len="6"] { font-size: 21px; letter-spacing: -0.8px; }
+        #score-val[data-len="7"] { font-size: 17px; letter-spacing: -1px; }
 
         .score-pop {
             transform: scale(1.12);
@@ -213,12 +231,15 @@
            (25.5% вместо 27%), справа 8.5% вместо 5%, по вертикали 59%..13%.
            Высота слота 28% — при кегле 14px глифы «999999» влезают с запасом
            ~2px сверху и снизу и не режутся overflow: hidden. */
+        /* Патч 4.14: слот расширен на 1.5% влево (к короне) и на 1.5% вверх —
+           рекорд получил 16px кегль и вырос по высоте, декоративная кромка слота
+           перекрыта на 1–2 px ради читаемости цифр. */
         .hud-best-slot {
             position: absolute;
-            left: 25.5%;
-            right: 8.5%;
-            top: 59%;
-            bottom: 13%;
+            left: 24%;
+            right: 7.5%;
+            top: 60%;
+            bottom: 12%;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -226,17 +247,21 @@
             pointer-events: none;
         }
 
-        /* Патч 4.13: рекорд 10px → 14px — на 360×640 кегль был ~7 px, стал ~10 px. */
+        /* Патч 4.14: рекорд 14px → 16px, цвет #6B3D18 → #261106 (контраст на
+           бежевом слоте ~13:1 вместо ~5:1), плотная тень вместо полупрозрачной. */
         #best-val {
-            font-size: 14px;
+            font-size: 16px;
             font-weight: 900;
-            color: #6B3D18;
+            color: #261106;
             font-variant-numeric: tabular-nums;
             line-height: 1;
-            letter-spacing: -0.3px;
+            letter-spacing: -0.4px;
             white-space: nowrap;
-            text-shadow: 0 1px 0 rgba(255, 252, 244, 0.7);
+            text-shadow: 0 1px 0 rgba(255, 250, 240, 0.75);
         }
+
+        /* Патч 4.14: 7-значный рекорд ужимается до 13px, чтобы не резался слотом. */
+        #best-val[data-len="7"] { font-size: 13px; letter-spacing: -0.6px; }
 
         /* Патч 4.12: состояние «заряд израсходован» — приглушаем только сам спрайт,
            рамка-карточка остаётся читаемой. */
@@ -510,37 +535,47 @@
            Было: 18×16, шрифт 9px, иконка 9px, зелёный #10B981→#059669.
            Стало: 24×20, шрифт 12px, иконка 11px, тёмно-зелёный #047857→#065F46
            (контраст с белой цифрой 4.9:1 вместо 2.9:1) + белая обводка 2px. */
+        /* Патч 4.14: бейдж перенесён из правого нижнего угла в НИЖНИЙ ЦЕНТР плитки
+           (bottom: -7px, left: 50%, translateX(-50%)) и вырос: min-height 26px,
+           padding 0 9px, 15px/900, белая обводка 2px, плотный зелёный #118A47.
+           Плитка и панель держат overflow: visible — плашка свисает под спрайт
+           и не перекрывает ни иконку бустера, ни рамку стакана. */
         .booster-badge {
             position: absolute;
-            bottom: 2px;
-            right: 2px;
+            bottom: -7px;
+            left: 50%;
+            transform: translateX(-50%);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 3px;
-            min-width: 24px;
-            height: 20px;
-            background: linear-gradient(135deg, #047857, #065F46);
+            gap: 2px;
+            min-width: 34px;
+            min-height: 26px;
+            background: #118A47;
             color: #FFFFFF;
             font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', Arial, sans-serif;
             font-style: normal;
             font-synthesis: none;
-            font-size: 12px;
+            font-size: 15px;
             font-weight: 900;
-            padding: 0 5px;
-            border-radius: 10px;
+            padding: 0 9px;
+            border-radius: 13px;
+            border: 2px solid #FFFFFF;
             letter-spacing: 0.2px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(255, 253, 248, 0.96);
-            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
             pointer-events: none;
             line-height: 1;
             font-variant-numeric: tabular-nums;
+            white-space: nowrap;
             z-index: 2;
         }
 
-        /* Патч 4.9.1: inline SVG-иконка подарка в бейдже зарядов вместо системного эмодзи */
+        /* Патч 4.9.1: inline SVG-иконка подарка в бейдже зарядов вместо системного эмодзи.
+           Патч 4.14: иконка больше не рендерится ни для одного бустера —
+           оба показывают честный счётчик X/Y. Класс оставлен для совместимости. */
         .booster-badge .badge-gift {
-            display: block;
+            display: none;
             width: 11px;
             height: 11px;
             flex: 0 0 auto;
@@ -552,10 +587,11 @@
         }
 
         /* Патч 4.13: израсходованный заряд — серый, но контраст цифры сохранён
-           (было #9CA3AF со белым текстом 2.3:1, стало #6B7280 — 4.2:1). */
+           (было #9CA3AF со белым текстом 2.3:1, стало #6B7280 — 4.2:1).
+           Патч 4.14: фон #6B7280, белая обводка та же; тут показывается «0/1». */
         .booster-badge.used {
-            background: #6B7280;
-            color: #F3F4F6;
+            background: #5F6B7A;
+            color: #FFFFFF;
         }
         /* Патч 4.7: канвас-обёртка лежит ВЫШЕ принта-лапки (z-index 2), поэтому
            коты и белый прицел рисуются поверх картонного штампа. */
@@ -1232,12 +1268,18 @@
 
             /* Патч 4.13: на узких экранах бейдж остаётся крупным (12px, 24×20),
                сдвиг внутрь плитки 2px — плашка не режется по краю на 360×640. */
+            /* Патч 4.14: на 360×640 бейдж тоже вынесен в нижний центр плитки
+               (bottom: -6px вместо -7px — сцена тут масштабируется до ~0.72,
+               и лишний пиксель свисания съел бы зазор до стакана). */
             .booster-badge {
-                font-size: 12px;
-                min-width: 24px;
-                height: 20px;
-                bottom: 2px;
-                right: 2px;
+                font-size: 14px;
+                min-width: 32px;
+                min-height: 24px;
+                padding: 0 8px;
+                bottom: -6px;
+                left: 50%;
+                right: auto;
+                transform: translateX(-50%);
             }
 
             /* Патч 4.2: полоса эволюции на узких телефонах — 11 слотов по 28 px,
@@ -2430,7 +2472,7 @@
             warningElapsedMs = 0;
 
             const scoreVal = document.getElementById('score-val');
-            if (scoreVal) scoreVal.innerText = currentScore;
+            if (scoreVal) setScoreText(scoreVal, currentScore);
             const imgEl = document.getElementById('next-item-img');
             if (imgEl) imgEl.src = CAT_LEVELS[nextCatLevel].imgSrc;
 
@@ -2523,34 +2565,61 @@
             }
         }
 
-        // Патч 4.9.1: компактная inline SVG-иконка подарка вместо системного эмодзи U+1F381 —
-        // одинаково рендерится на Android / iOS / ПК и не ломает вёрстку бейджа.
-        const GIFT_ICON_SVG = '<svg class="badge-gift" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-            + '<rect x="3" y="8" width="18" height="4" rx="1"></rect>'
-            + '<path d="M5 12v9h14v-9"></path>'
-            + '<path d="M12 8v13"></path>'
-            + '<path d="M12 8c-1.6 0-4.2-.3-4.2-2.6C7.8 3.9 9 3 10.2 3 12 3 12 5.6 12 8z"></path>'
-            + '<path d="M12 8c1.6 0 4.2-.3 4.2-2.6C16.2 3.9 15 3 13.8 3 12 3 12 5.6 12 8z"></path>'
-            + '</svg>';
+        // Патч 4.14: SVG-иконка подарка удалена из рендера бейджей.
+        // Причина: при наличии бонусных зарядов (например, 1/1 от ежедневной награды)
+        // у Метёлки показывался мелкий подарок вместо честного счётчика X/Y,
+        // из-за чего её бейдж выглядел иначе, чем у Встряски.
+        // Теперь оба бустера рендерят только текстовый счётчик в едином формате.
 
-        // Единый рендер бейджа зарядов: «подарок + N» при наличии бесплатных зарядов, иначе обычный текст
-        function setChargeBadge(el, charges, fallbackText) {
-            if (!el) return;
-            if (charges > 0) el.innerHTML = GIFT_ICON_SVG + '<span class="badge-num">' + charges + '</span>';
-            else el.innerText = fallbackText;
-            el.classList.toggle('free', charges > 0);
+        // Единый расчёт зарядов бустера (используется и рендером бейджа, и логикой нажатия).
+        //   inGame — партийный заряд (1, пока бустер в этой партии не потрачен);
+        //   free   — бонусные заряды из ежедневной награды / сейва (localStorage + облако).
+        // Счётчик на кнопке = «доступно/всего»: 1/1 на старте, 0/1 после траты,
+        // 2/2 при одном бонусном заряде, 1/2 после траты одного из двух.
+        function boosterChargeState(usedThisGame, freeCharges) {
+            const bonus = Math.max(0, Math.min(3, Math.floor(Number(freeCharges) || 0)));
+            const inGame = usedThisGame ? 0 : 1;
+            const avail = bonus + inGame;
+            const total = Math.max(avail, bonus + 1);
+            return { avail: avail, total: total, bonus: bonus };
         }
 
-        // Обновляет бейджи бустеров с учётом бесплатных зарядов
+        // Единый рендер бейджа зарядов: ВСЕГДА текстовый счётчик X/Y, без иконок.
+        function setChargeBadge(el, avail, total, hasBonus) {
+            if (!el) return;
+            const a = Math.max(0, Math.floor(Number(avail) || 0));
+            const t = Math.max(a, Math.floor(Number(total) || 0), 1);
+            const txt = a + '/' + t;
+            if (el.textContent !== txt) el.textContent = txt;
+            el.classList.toggle('free', !!hasBonus);
+        }
+
+        // Патч 4.14: ступенчатое ужатие кегля счёта на 6+ знаках (через атрибут data-len,
+        // значения кеглей живут в CSS рядом с #score-val).
+        function setScoreText(el, value) {
+            if (!el) return;
+            const s = String(value == null ? 0 : value);
+            if (el.textContent !== s) el.textContent = s;
+            const len = s.length;
+            const tag = len >= 7 ? '7' : (len === 6 ? '6' : '');
+            if (tag) el.setAttribute('data-len', tag);
+            else el.removeAttribute('data-len');
+        }
+
+        // Патч 4.14: тот же приём для рекорда — на 7 знаках слот не должен резать цифры.
+        function setBestText(el, value) {
+            if (!el) return;
+            const s = String(value == null ? 0 : value);
+            if (el.textContent !== s) el.textContent = s;
+            if (s.length >= 7) el.setAttribute('data-len', '7');
+            else el.removeAttribute('data-len');
+        }
+
+        // Обновляет бейджи бустеров с учётом бесплатных зарядов.
+        // Патч 4.14: единственный источник истины — applyBoosterButtonState(),
+        // поэтому счётчик на кнопке и флаг disabled никогда не расходятся.
         function refreshBoosterBadges() {
-            try {
-                if (typeof freeBroomCharges === 'number' && freeBroomCharges > 0) {
-                    setChargeBadge(document.getElementById('booster-badge-count'), freeBroomCharges, '0/1');
-                }
-                if (typeof freeShakeCharges === 'number' && freeShakeCharges > 0) {
-                    setChargeBadge(document.getElementById('shake-badge-count'), freeShakeCharges, '0/1');
-                }
-            } catch (e) {}
+            try { applyBoosterButtonState(); } catch (e) {}
         }
 
         // Списывает бесплатный заряд бустера (если есть). Возвращает true, если списали.
@@ -2574,45 +2643,33 @@
             return false;
         }
 
+        // Патч 4.14: единое состояние обоих бустеров. Бейдж — честный X/Y без подарка,
+        // состояние «за рекламу» (серый бейдж 0/1 + disabled) только когда зарядов реально нет.
         function applyBoosterButtonState() {
             try {
-                const badge = document.getElementById('booster-badge-count');
-                const boosterBtn = document.getElementById('btn-undo-booster');
-                if (hasUsedBoosterThisGame) {
-                    if (badge) {
-                        setChargeBadge(badge, freeBroomCharges, '0/1');
-                        badge.classList.toggle('used', freeBroomCharges <= 0);
+                const pairs = [
+                    {
+                        badge: document.getElementById('booster-badge-count'),
+                        btn: document.getElementById('btn-undo-booster'),
+                        used: !!hasUsedBoosterThisGame,
+                        free: freeBroomCharges
+                    },
+                    {
+                        badge: document.getElementById('shake-badge-count'),
+                        btn: document.getElementById('btn-shake-booster'),
+                        used: !!hasUsedShakeThisGame,
+                        free: freeShakeCharges
                     }
-                    if (boosterBtn) {
-                        if (freeBroomCharges > 0) boosterBtn.classList.remove('disabled');
-                        else boosterBtn.classList.add('disabled');
+                ];
+                for (let i = 0; i < pairs.length; i++) {
+                    const p = pairs[i];
+                    const st = boosterChargeState(p.used, p.free);
+                    if (p.badge) {
+                        setChargeBadge(p.badge, st.avail, st.total, st.bonus > 0);
+                        // «used» = доступных зарядов нет вообще (только реклама)
+                        p.badge.classList.toggle('used', st.avail <= 0);
                     }
-                } else {
-                    if (badge) {
-                        setChargeBadge(badge, freeBroomCharges, '1/1');
-                        badge.classList.remove('used');
-                    }
-                    if (boosterBtn) boosterBtn.classList.remove('disabled');
-                }
-
-                // Патч 4: состояние кнопки «Встряхнуть стакан»
-                const shakeBadge = document.getElementById('shake-badge-count');
-                const shakeBtn = document.getElementById('btn-shake-booster');
-                if (hasUsedShakeThisGame) {
-                    if (shakeBadge) {
-                        setChargeBadge(shakeBadge, freeShakeCharges, '0/1');
-                        shakeBadge.classList.toggle('used', freeShakeCharges <= 0);
-                    }
-                    if (shakeBtn) {
-                        if (freeShakeCharges > 0) shakeBtn.classList.remove('disabled');
-                        else shakeBtn.classList.add('disabled');
-                    }
-                } else {
-                    if (shakeBadge) {
-                        setChargeBadge(shakeBadge, freeShakeCharges, '1/1');
-                        shakeBadge.classList.remove('used');
-                    }
-                    if (shakeBtn) shakeBtn.classList.remove('disabled');
+                    if (p.btn) p.btn.classList.toggle('disabled', st.avail <= 0);
                 }
             } catch (e) {}
         }
@@ -3835,7 +3892,7 @@
             const scoreEl = document.getElementById('score-val');
             const scoreBox = document.getElementById('score-box');
             
-            if (scoreEl) scoreEl.innerText = currentScore;
+            if (scoreEl) setScoreText(scoreEl, currentScore);
             if (scoreBox) {
                 scoreBox.classList.add('score-pop');
                 setTimeout(() => {
@@ -3850,7 +3907,7 @@
             if (currentScore > bestScore) {
                 bestScore = currentScore;
                 const bestEl = document.getElementById('best-val');
-                if (bestEl) bestEl.innerText = bestScore;
+                if (bestEl) setBestText(bestEl, bestScore);
                 // Патч 3: партия побила рекорд начала партии (даже если стартовый рекорд был 0)
                 if (currentScore > bestAtGameStart) {
                     isNewRecordThisGame = true;
@@ -4225,7 +4282,9 @@
 
         function openBoosterModal(event) {
             if (event) event.stopPropagation();
-            if (isGameOver || isPaused || isTargetModeActive || hasUsedBoosterThisGame) return;
+            // Патч 4.14: партийный заряд мог быть потрачен, но бонусные заряды из
+            // ежедневной награды (freeBroomCharges) остаются рабочими.
+            if (isGameOver || isPaused || isTargetModeActive || (hasUsedBoosterThisGame && freeBroomCharges <= 0)) return;
             // Патч 4.8: во время анимации встряски стакан трогать нельзя (как в openShakeModal)
             if (isShaking) return;
 
@@ -4267,9 +4326,11 @@
             if (isAdShowing) return;
 
             // Патч 4.9: бесплатный заряд с ежедневной награды — бустер без просмотра рекламы
+            // Патч 4.14: тратим ТОЛЬКО бонусный заряд. Партийный заряд (он же «за рекламу»)
+            // не списываем, иначе при 2/2 после одного нажатия счётчик падал до 0/1 —
+            // один заряд игрока просто исчезал.
             if (freeBroomCharges > 0) {
                 consumeFreeCharge('broom');
-                markBoosterUsed();
                 // Патч 4.11: пауза пересчитывается единым гейтом
                 syncPauseState();
                 enableTargetMode();
@@ -4340,7 +4401,8 @@
             if (isGameOver || isPaused || isTargetModeActive || isShaking) return;
 
             const t = translations[currentLang] || translations.ru;
-            if (hasUsedShakeThisGame) {
+            // Патч 4.14: блокируем только когда нет ни партийного, ни бонусного заряда.
+            if (hasUsedShakeThisGame && freeShakeCharges <= 0) {
                 alertPromptBanner(t.shake_used);
                 return;
             }
@@ -4385,9 +4447,9 @@
             if (isAdShowing) return;
 
             // Патч 4.9: бесплатный заряд с ежедневной награды — встряска без рекламы
+            // Патч 4.14: списываем ТОЛЬКО бонусный заряд, партийный остаётся (см. confirmBoosterAd).
             if (freeShakeCharges > 0) {
                 consumeFreeCharge('shake');
-                markShakeUsed();
                 syncPauseState();
                 startShakeField();
                 return;
@@ -5235,8 +5297,8 @@
                 const oCtx = overlay.getContext('2d');
                 oCtx.clearRect(0, 0, overlay.width, overlay.height);
             }
-            // Патч 4.11 (P2-6): не хардкодим «1/1» и classList.disabled — состояние кнопок
-            // и бейджей (включая иконку подарка при free-зарядах) считает один applyBoosterButtonState()
+            // Патч 4.14: не хардкодим «1/1» и classList.disabled — состояние кнопок
+            // и бейджей (текстовый счётчик X/Y при любых зарядах) считает один applyBoosterButtonState()
             const boosterBtn = document.getElementById('btn-undo-booster');
             if (boosterBtn) boosterBtn.style.display = 'flex';
             const shakeBtnR = document.getElementById('btn-shake-booster');
@@ -5252,7 +5314,7 @@
             currentScore = 0;
             comboCount = 0;
             const scoreVal = document.getElementById('score-val');
-            if (scoreVal) scoreVal.innerText = currentScore;
+            if (scoreVal) setScoreText(scoreVal, currentScore);
             
             if (dropTimeoutId) {
                 clearTimeout(dropTimeoutId);
@@ -5510,7 +5572,7 @@
             refreshEvoStripLabels(getHighestCatOnField());
 
             const bestEl = document.getElementById('best-val');
-            if (bestEl) bestEl.innerText = bestScore;
+            if (bestEl) setBestText(bestEl, bestScore);
 
             const soundBtn = document.getElementById('btn-sound');
             if (soundBtn) {
@@ -5789,7 +5851,7 @@
                     bestScore = Math.max(prevBest, lbBest);
                     if (bestScore > prevBest) {
                         const bestEl = document.getElementById('best-val');
-                        if (bestEl) bestEl.innerText = bestScore;
+                        if (bestEl) setBestText(bestEl, bestScore);
                         writeLocalPlayerData();
                         scheduleCloudSave();
                     }
