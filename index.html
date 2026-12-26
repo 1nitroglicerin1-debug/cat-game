@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Cat Suika Game - Yandex Edition</title>
     <!-- Патч 4.5: иконка вкладки из готового спрайта — убирает 404 по favicon.ico -->
-    <link rel="icon" type="image/webp" href="./assets/cat1.webp">
+    <link rel="icon" type="image/webp" href="./assets/cat1.webp?v=411">
     <!-- Matter.js Physics Engine (Патч 4.8: только локальный файл, внешний CDN-фолбэк удалён) -->
-    <script src="assets/matter.min.js"></script>
+    <script src="assets/matter.min.js?v=411"></script>
     
     <!-- Yandex Games SDK: неблокирующая загрузка (в ZIP-билде площадка отдаёт /sdk.js).
          onerror — безопасный офлайн-фолбэк при локальном запуске вне площадки Яндекса -->
@@ -34,7 +34,7 @@
             padding-bottom: env(safe-area-inset-bottom, 0px);
             overflow: hidden;
             background-color: #FDFBF7;
-            background-image: url('./assets/bg.webp');
+            background-image: url('./assets/bg.webp?v=411');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -60,7 +60,7 @@
 
         @media (orientation: portrait) {
             body {
-                background-image: url('./assets/bg-mobile.webp');
+                background-image: url('./assets/bg-mobile.webp?v=411');
             }
         }
 
@@ -68,6 +68,20 @@
            и имеет размер по фактическому содержимому (width: max-content; height: auto).
            Клиппинг остался только на html/body, поэтому transform: scale() ужимает
            уже ЦЕЛУЮ сцену (HUD + стакан со стенками + полоса эволюции). */
+        /* Патч 4.11 (P2-1): #stage — клиппер-обёртка шириной вьюпорта.
+           #app-wrapper остаётся width: max-content (426 px) и масштабируется transform: scale(),
+           но его layout-бокс больше не вылезает в body.scrollWidth
+           (было 408 vs 390 и 393 vs 360). Центрирование и масштаб не меняются. */
+        #stage {
+            width: 100%;
+            max-width: 100vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex: 0 1 auto;
+        }
+
         #app-wrapper {
             display: flex;
             flex-direction: column;
@@ -578,10 +592,14 @@
             opacity: 0.75;
         }
 
-        .daily-cell .daily-cell-val {
-            font-size: 13px;
+        /* Патч 4.11 (P2-10): селектор синхронизирован с разметкой (renderDailyGrid ->
+           .daily-cell-label). Раньше CSS описывал несуществующий .daily-cell-val. */
+        .daily-cell .daily-cell-label {
+            font-size: 11px;
             font-weight: 800;
+            line-height: 1.15;
             font-variant-numeric: tabular-nums;
+            word-break: break-word;
         }
 
         .daily-cell.done {
@@ -663,14 +681,16 @@
             background: rgba(217, 190, 155, 0.42);
         }
 
-        .collection-cell .collection-num {
+        /* Патч 4.11 (P2-10): селектор синхронизирован с разметкой (renderCollectionGrid ->
+           .collection-cell-label). Раньше CSS описывал несуществующий .collection-num. */
+        .collection-cell .collection-cell-label {
             font-size: 12px;
             font-weight: 800;
             color: #5D4037;
             font-variant-numeric: tabular-nums;
         }
 
-        .collection-cell.locked .collection-num {
+        .collection-cell.locked .collection-cell-label {
             opacity: 0.55;
         }
 
@@ -1175,6 +1195,7 @@
     </style>
 </head>
 <body>
+    <div id="stage">
     <div id="app-wrapper">
         <div id="top-panel">
             <div class="solid-panel score-box" id="score-box">
@@ -1340,17 +1361,17 @@
              и не залезает на игровое поле с активным котом. -->
         <div class="evo-strip-wrap">
             <div id="evo-strip" aria-hidden="true">
-                <img class="evo-icon" draggable="false" src="./assets/cat1.webp" data-level="0" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat2.webp" data-level="1" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat3.webp" data-level="2" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat4.webp" data-level="3" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat5.webp" data-level="4" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat6.webp" data-level="5" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat7.webp" data-level="6" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat8.webp" data-level="7" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat9.webp" data-level="8" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat10.webp" data-level="9" alt="">
-                <img class="evo-icon" draggable="false" src="./assets/cat11.webp" data-level="10" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat1.webp?v=411" data-level="0" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat2.webp?v=411" data-level="1" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat3.webp?v=411" data-level="2" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat4.webp?v=411" data-level="3" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat5.webp?v=411" data-level="4" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat6.webp?v=411" data-level="5" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat7.webp?v=411" data-level="6" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat8.webp?v=411" data-level="7" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat9.webp?v=411" data-level="8" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat10.webp?v=411" data-level="9" alt="">
+                <img class="evo-icon" draggable="false" src="./assets/cat11.webp?v=411" data-level="10" alt="">
             </div>
 
             <div id="evo-toast" role="status" aria-live="polite">
@@ -1359,6 +1380,7 @@
             </div>
         </div>
 
+    </div>
     </div>
     <script>
         const translations = {
@@ -1738,6 +1760,8 @@
         // Патч 4.8: отдельный флаг паузы со стороны площадки (ysdk game_api_pause / game_api_resume),
         // чтобы события visibilitychange / blur / focus не снимали платформенную паузу.
         let isPlatformPaused = false;
+        // Патч 4.11 (P1-5): пауза из-за потери фокуса окна/скрытия вкладки (blur / visibilitychange hidden)
+        let isFocusPaused = false;
         // Патч 4.8: идёт ли сейчас рекламный брейк (ставится в beginAdBreak, снимается в endAdBreak)
         let isAdShowing = false;
         // Патч 4.8: in-flight флаги рекламных действий — защита от двойного тапа
@@ -1896,14 +1920,12 @@
             if (event) event.stopPropagation();
             if (isGameOver) return;
             // Затемнение — модалка поверх игры, пауза как у остальных меню
-            isPaused = true;
-            notifyGameplayStop();
-            syncRenderLoopToGameState();
             refreshDailyAvailability();
             renderDailyGrid();
             updateDailyButtonState();
             const modal = document.getElementById('daily-modal');
             if (modal) modal.style.display = 'flex';
+            syncPauseState();
         }
 
         function closeDailyModal(event) {
@@ -1911,16 +1933,8 @@
             const modal = document.getElementById('daily-modal');
             if (modal) modal.style.display = 'none';
             // Возвращаем игру только если поверх не открыто другое меню и не идёт реклама
-            if (isAdShowing || isAudioSuspendedForAd || isPlatformPaused || isGameOver) return;
-            if (hasBlockingModalOpen()) return;
-            isPaused = false;
-            syncRenderLoopToGameState();
-            notifyGameplayStart();
-            if (isSpawnDelayed) {
-                isSpawnDelayed = false;
-                ensureDropperReady();
-                canDrop = true;
-            }
+            // Патч 4.11: единый гейт паузы (учитывает рекламу, платформу, фокус и другие модалки)
+            syncPauseState();
         }
 
         function claimDailyReward(event) {
@@ -1987,28 +2001,17 @@
         function openCollectionModal(event) {
             if (event) event.stopPropagation();
             if (isGameOver) return;
-            isPaused = true;
-            notifyGameplayStop();
-            syncRenderLoopToGameState();
             renderCollectionGrid();
             const modal = document.getElementById('collection-modal');
             if (modal) modal.style.display = 'flex';
+            syncPauseState();
         }
 
         function closeCollectionModal(event) {
             if (event) event.stopPropagation();
             const modal = document.getElementById('collection-modal');
             if (modal) modal.style.display = 'none';
-            if (isAdShowing || isAudioSuspendedForAd || isPlatformPaused || isGameOver) return;
-            if (hasBlockingModalOpen()) return;
-            isPaused = false;
-            syncRenderLoopToGameState();
-            notifyGameplayStart();
-            if (isSpawnDelayed) {
-                isSpawnDelayed = false;
-                ensureDropperReady();
-                canDrop = true;
-            }
+            syncPauseState();
         }
 
         // ---------- Коллекция открытых видов ----------
@@ -2320,6 +2323,7 @@
             hasUsedShakeThisGame = !!st.hasUsedShake;
             isWarningActive = false;
             warningStartTime = 0;
+            warningElapsedMs = 0;
 
             const scoreVal = document.getElementById('score-val');
             if (scoreVal) scoreVal.innerText = currentScore;
@@ -2545,13 +2549,40 @@
             }
         }
 
+        // ===== Патч 4.11 (P0-1 / P1-2 / P1-5 / P1-6): ЕДИНАЯ МАШИНА СОСТОЯНИЙ ПАУЗЫ =====
+        // Ни один обработчик больше не пишет isPaused напрямую: все переходы идут через
+        // syncPauseState(), который пересчитывает паузу по всем независимым источникам
+        // (Game Over, площадка, потеря фокуса, реклама, открытая модалка) и синхронизирует
+        // рендер-цикл и GameplayAPI. Так физика/рендер физически не могут ожить поверх
+        // рекламы, платформенной паузы или свёрнутой вкладки.
+        function shouldGameBePaused() {
+            return !!(isGameOver || isPlatformPaused || isFocusPaused || isAdShowing
+                || isAudioSuspendedForAd || hasBlockingModalOpen());
+        }
+
+        function syncPauseState() {
+            const shouldPause = shouldGameBePaused();
+            isPaused = shouldPause;
+            syncRenderLoopToGameState();
+            if (shouldPause) {
+                notifyGameplayStop();
+            } else {
+                resumeAudioContext();
+                notifyGameplayStart();
+                // Если таймер спавна протух, пока игра стояла на паузе, — выдаём дроппера сразу
+                if (isSpawnDelayed) {
+                    isSpawnDelayed = false;
+                    ensureDropperReady();
+                    canDrop = true;
+                }
+            }
+            return shouldPause;
+        }
+
         // Патч 4.8 (P0 #2): обработчики game_api_pause / game_api_resume объявлены ниже.
         // Возобновляем геймплей только если игрок реально в игре, а не в меню/на паузе/в Game Over
         function resumeGameplayIfAllowed() {
-            if (!isPaused && !isGameOver && !isAudioSuspendedForAd && !isPlatformPaused && !document.hidden) {
-                resumeAudioContext();
-                notifyGameplayStart();
-            }
+            syncPauseState();
         }
 
         // ===== Патч 4.8 (P0 #2): события площадки game_api_pause / game_api_resume =====
@@ -2559,10 +2590,8 @@
         // Флаг isPlatformPaused отдельный: пользовательские модалки и фокус окна его не снимают.
         function handlePlatformPause() {
             isPlatformPaused = true;
-            isPaused = true;
             pauseAudioContext();
-            notifyGameplayStop();
-            syncRenderLoopToGameState();
+            syncPauseState();
         }
 
         function handlePlatformResume() {
@@ -2573,24 +2602,12 @@
                     audioCtx.resume().catch(() => {});
                 }
             }
-            // Снимаем паузу ТОЛЬКО если поверх игры ничего не открыто и не идёт реклама
-            if (isAdShowing || isAudioSuspendedForAd || document.hidden) return;
-            if (isGameOver) return;
-            if (isShaking) return;
-            if (hasBlockingModalOpen()) {
-                // Модалка открыта — игра обязана остаться на паузе
-                isPaused = true;
-                syncRenderLoopToGameState();
+            // Пауза снимается ТОЛЬКО если её не держит реклама, встряска, Game Over или модалка
+            if (isShaking) {
+                syncPauseState();
                 return;
             }
-            isPaused = false;
-            syncRenderLoopToGameState();
-            notifyGameplayStart();
-            if (isSpawnDelayed) {
-                isSpawnDelayed = false;
-                ensureDropperReady();
-                canDrop = true;
-            }
+            syncPauseState();
         }
 
         // § 1.6 Отключение контекстного меню браузера
@@ -2630,14 +2647,19 @@
             if (document.hidden) {
                 // Патч 4.9.1: страховочный мьют (если suspend() недоступен) + гарантированный stop()
                 isAudioSuspendedForFocus = true;
+                // Патч 4.11 (P1-5): скрытая вкладка = полноценная пауза (физика, рендер, GameplayAPI)
+                isFocusPaused = true;
                 pauseAudioContext();
-                notifyGameplayStop();
+                syncPauseState();
                 flushScoreToLeaderboard();
                 // Патч 3: поле сохраняем только в живой партии — на Game Over оно уже очищено
                 if (!isGameOver) saveFieldStateNow();
                 flushPlayerData(true);
             } else {
                 isAudioSuspendedForFocus = false;
+                // Патч 4.11 (P1-5): снимаем ТОЛЬКО фокус-паузу; платформенную паузу и рекламу
+                // по-прежнему уважает syncPauseState()
+                isFocusPaused = false;
                 resumeGameplayIfAllowed();
             }
         });
@@ -2653,14 +2675,18 @@
             // Патч 4.9.1: при потере фокуса дополнительно глушим звук флагом (страховка, если
             // платформа/браузер не даёт suspend() — например, на iOS Safari в фоне)
             isAudioSuspendedForFocus = true;
+            // Патч 4.11 (P1-5): потеря фокуса = пауза игры (физика, рендер, звук, GameplayAPI)
+            isFocusPaused = true;
             pauseAudioContext();
+            syncPauseState();
             flushScoreToLeaderboard();
             flushPlayerData(true);
-            notifyGameplayStop();
         });
 
         window.addEventListener('focus', () => {
             isAudioSuspendedForFocus = false;
+            // Патч 4.11 (P1-5): снимаем только фокус-паузу
+            isFocusPaused = false;
             resumeGameplayIfAllowed();
         });
 
@@ -2692,7 +2718,8 @@
 
         function computeAppDpr(scale) {
             const raw = (window.devicePixelRatio || 1) / (scale || 1);
-            return Math.min(Math.max(Math.ceil(raw), 1), 3);
+            // Патч 4.11 (P2-3): потолок 2 вместо 3 — на DPR 2 backing-store больше не раздувается
+            return Math.min(Math.max(Math.ceil(raw), 1), 2);
         }
 
         APP_DPR = computeAppDpr(1);
@@ -2702,20 +2729,20 @@
         // эквивалентный диаметр круглого туловища (уши/хвост его не искажают).
         // offsetX = 0.5 - cx/imgWidth, offsetY = 0.5 - cy/imgHeight — поправка центра масс.
         const CAT_LEVELS = [
-            { level: 0, imgSrc: './assets/cat1.webp', radius: 22, color: '#FFC0CB', points: 0, img: null, renderScale: 1.242, offsetX: 0.0020, offsetY: 0.0023 },
-            { level: 1, imgSrc: './assets/cat2.webp', radius: 26, color: '#FFD700', points: 10, img: null, renderScale: 1.231, offsetX: 0.0013, offsetY: -0.0202 },
-            { level: 2, imgSrc: './assets/cat3.webp', radius: 30, color: '#FFA07A', points: 30, img: null, renderScale: 1.257, offsetX: 0.0023, offsetY: -0.0083 },
-            { level: 3, imgSrc: './assets/cat4.webp', radius: 36, color: '#98FB98', points: 60, img: null, renderScale: 1.253, offsetX: -0.0001, offsetY: -0.0097 },
-            { level: 4, imgSrc: './assets/cat5.webp', radius: 43, color: '#20B2AA', points: 100, img: null, renderScale: 1.254, offsetX: 0.0001, offsetY: -0.0097 },
-            { level: 5, imgSrc: './assets/cat6.webp', radius: 51, color: '#87CEFA', points: 150, img: null, renderScale: 1.197, offsetX: 0.0015, offsetY: -0.0022 },
-            { level: 6, imgSrc: './assets/cat7.webp', radius: 58, color: '#9370DB', points: 210, img: null, renderScale: 1.080, offsetX: 0.0008, offsetY: -0.0003 },
-            { level: 7, imgSrc: './assets/cat8.webp', radius: 66, color: '#DDA0DD', points: 280, img: null, renderScale: 1.079, offsetX: 0.0008, offsetY: 0.0002 },
-            { level: 8, imgSrc: './assets/cat9.webp', radius: 75, color: '#F08080', points: 360, img: null, renderScale: 1.200, offsetX: 0.0006, offsetY: -0.0022 },
-            { level: 9, imgSrc: './assets/cat10.webp', radius: 84, color: '#FF69B4', points: 450, img: null, renderScale: 1.199, offsetX: 0.0005, offsetY: -0.0078 },
-            { level: 10, imgSrc: './assets/cat11.webp', radius: 94, color: '#FF4500', points: 550, img: null, renderScale: 1.066, offsetX: 0.0003, offsetY: 0.0004 }
+            { level: 0, imgSrc: './assets/cat1.webp?v=411', radius: 22, color: '#FFC0CB', points: 0, img: null, renderScale: 1.242, offsetX: 0.0020, offsetY: 0.0023 },
+            { level: 1, imgSrc: './assets/cat2.webp?v=411', radius: 26, color: '#FFD700', points: 10, img: null, renderScale: 1.231, offsetX: 0.0013, offsetY: -0.0202 },
+            { level: 2, imgSrc: './assets/cat3.webp?v=411', radius: 30, color: '#FFA07A', points: 30, img: null, renderScale: 1.257, offsetX: 0.0023, offsetY: -0.0083 },
+            { level: 3, imgSrc: './assets/cat4.webp?v=411', radius: 36, color: '#98FB98', points: 60, img: null, renderScale: 1.253, offsetX: -0.0001, offsetY: -0.0097 },
+            { level: 4, imgSrc: './assets/cat5.webp?v=411', radius: 43, color: '#20B2AA', points: 100, img: null, renderScale: 1.254, offsetX: 0.0001, offsetY: -0.0097 },
+            { level: 5, imgSrc: './assets/cat6.webp?v=411', radius: 51, color: '#87CEFA', points: 150, img: null, renderScale: 1.197, offsetX: 0.0015, offsetY: -0.0022 },
+            { level: 6, imgSrc: './assets/cat7.webp?v=411', radius: 58, color: '#9370DB', points: 210, img: null, renderScale: 1.080, offsetX: 0.0008, offsetY: -0.0003 },
+            { level: 7, imgSrc: './assets/cat8.webp?v=411', radius: 66, color: '#DDA0DD', points: 280, img: null, renderScale: 1.079, offsetX: 0.0008, offsetY: 0.0002 },
+            { level: 8, imgSrc: './assets/cat9.webp?v=411', radius: 75, color: '#F08080', points: 360, img: null, renderScale: 1.200, offsetX: 0.0006, offsetY: -0.0022 },
+            { level: 9, imgSrc: './assets/cat10.webp?v=411', radius: 84, color: '#FF69B4', points: 450, img: null, renderScale: 1.199, offsetX: 0.0005, offsetY: -0.0078 },
+            { level: 10, imgSrc: './assets/cat11.webp?v=411', radius: 94, color: '#FF4500', points: 550, img: null, renderScale: 1.066, offsetX: 0.0003, offsetY: 0.0004 }
         ];
 
-        const mergeScores = [0, 0, 10, 30, 60, 100, 150, 210, 280, 360, 450, 550];
+        const mergeScores = [0, 10, 30, 60, 100, 150, 210, 280, 360, 450, 550];
 
         const Engine = Matter.Engine,
               Render = Matter.Render,
@@ -2743,6 +2770,11 @@
         
         let warningStartTime = 0;
         let isWarningActive = false;
+        // Патч 4.11 (P1-1): отсчёт «3…2…1… Game Over» идёт по СУММЕ реальных физических шагов,
+        // а не по Date.now(). На паузе/в меню/под рекламой/в свёрнутой вкладке updateGameLogic()
+        // не вызывается — значит таймер физически стоит на месте.
+        const GAME_FIXED_STEP = 1000 / 60;
+        let warningElapsedMs = 0;
         let lastInputX = GAME_WIDTH / 2;
         let mergeAnimations = [];
         let floatingTexts = [];   // Патч 4: всплывающие очки/комбо на Canvas
@@ -2773,10 +2805,10 @@
         let isMuted = false;
         
         const audioPaths = {
-            drop: './assets/drop.mp3',
-            merge: './assets/merge.mp3',
-            gameover: './assets/gameover.mp3',
-            victory: './assets/victory.mp3'
+            drop: './assets/drop.mp3?v=411',
+            merge: './assets/merge.mp3?v=411',
+            gameover: './assets/gameover.mp3?v=411',
+            victory: './assets/victory.mp3?v=411'
         };
 
         // Ленивая загрузка одного звука: декодируется только когда реально понадобился
@@ -2880,24 +2912,6 @@
             } catch (err) {
                 console.error(err);
             }
-        }
-
-        function preloadImages(callback) {
-            let loadedCount = 0;
-            const totalImages = CAT_LEVELS.length;
-            CAT_LEVELS.forEach(cat => {
-                const img = new Image();
-                img.onload = () => {
-                    cat.img = img;
-                    loadedCount++;
-                    if (loadedCount === totalImages) callback();
-                };
-                img.onerror = () => {
-                    loadedCount++;
-                    if (loadedCount === totalImages) callback();
-                };
-                img.src = cat.imgSrc;
-            });
         }
 
         // Патч 4.2: логическая высота сцены теперь считается ПО ФАКТУ — по scrollHeight
@@ -3131,13 +3145,15 @@
                     if (frameTime > 120) frameTime = 120; // Защита от долгого переключения вкладок
                     
                     accumulator += frameTime;
-                    
+                    // Патч 4.11 (P1-1): сколько игрового времени реально прошло в физике за кадр
+                    let physicsMsThisFrame = 0;
                     while (accumulator >= FIXED_STEP) {
                         Engine.update(engine, FIXED_STEP);
                         accumulator -= FIXED_STEP;
+                        physicsMsThisFrame += FIXED_STEP;
                     }
 
-                    updateGameLogic();
+                    updateGameLogic(physicsMsThisFrame);
                     // Патч 3: троттлинг записи сейва поля (localStorage + облако раз в 5-10 сек)
                     tickFieldStateAutosave();
                 }
@@ -3221,6 +3237,20 @@
                 }
             };
 
+            // Патч 4.11 (P2-2): при отмене касания ОС прицел возвращается к последней
+            // корректной позиции дроппера, бросок НЕ выполняется.
+            const handleTouchCancel = (e) => {
+                if (e && e.cancelable) e.preventDefault();
+                if (isTargetModeActive || isGameOver || isPaused) return;
+                if (activeDropper && canDrop) {
+                    const r = CAT_LEVELS[activeDropper.label].radius;
+                    Matter.Body.setPosition(activeDropper, {
+                        x: Math.max(r + 2, Math.min(lastInputX, GAME_WIDTH - r - 2)),
+                        y: spawnY
+                    });
+                }
+            };
+
             const handleDrop = (e) => {
                 if (e.target && e.target.closest) {
                     if (e.target.closest('#top-panel') || e.target.closest('.modal-overlay') || e.target.closest('.booster-btn') || e.target.closest('#target-mode-banner') || e.target.closest('#booster-modal')) {
@@ -3247,7 +3277,16 @@
                 }
                 
                 if (!activeDropper || !canDrop) return;
-                
+
+                // Патч 4.11 (P2-2 / P2-9): отпускание ВТОРОГО пальца не роняет кота.
+                // Бросаем только когда на экране снят последний палец, а touchcancel
+                // лишь сбрасывает состояние прицела без броска.
+                const isTouchEvt = !!(e.type && e.type.indexOf('touch') === 0);
+                if (isTouchEvt) {
+                    if (e.type === 'touchcancel') return;
+                    if (e.touches && e.touches.length > 0) return;
+                }
+
                 if (e.type !== 'touchend') {
                     handleMove(e);
                 }
@@ -3304,6 +3343,8 @@
             document.addEventListener('touchstart', handleMove, { passive: false });
             document.addEventListener('touchmove', handleMove, { passive: false });
             document.addEventListener('touchend', handleDrop);
+            // Патч 4.11 (P2-2): отменённое касание (системный жест, звонок) — сброс прицела без броска
+            document.addEventListener('touchcancel', handleTouchCancel);
 
             if (window.PointerEvent) {
                 document.addEventListener('pointerdown', handleTargetPointerDown, { passive: false });
@@ -3349,20 +3390,6 @@
         // ===== Патч 4.7.3: системный инвариант «в коробке всегда есть чем бросить» =====
         // Удаление летящего кота бустером «Метёлка» больше не может оставить игрока без дроппера:
         // если активного котика сверху нет — немедленно сбрасываем ожидание падения и спавним нового.
-        function hasFieldCatOnBoard() {
-            try {
-                if (!engine || !engine.world) return false;
-                const bodies = Composite.allBodies(engine.world);
-                for (let i = 0; i < bodies.length; i++) {
-                    const b = bodies[i];
-                    if (!b || b.isStatic || b === activeDropper) continue;
-                    if (isNaN(parseInt(b.label))) continue;
-                    return true;
-                }
-            } catch (e) {}
-            return false;
-        }
-
         function ensureDropperReady() {
             if (isGameOver) return;
             if (activeDropper) return;   // сверху уже есть чем бросить — второй дроппер не создаём
@@ -3583,7 +3610,11 @@
 
                             // Патч 2: новый кот создаётся СРАЗУ в этом же тике (без 150-мс паузы),
                             // чтобы соседи не успевали сместиться и не получали выталкивающий «пинок».
-                            const newCat = createCatBody(midX, midY, newLevel, false, mergeAngle);
+                            // Патч 4.11 (P2-12): центр нового кота зажимается в границы стакана,
+                            // чтобы слияние у боковой стенки не рождало тело «в стене»
+                            const newRadius = CAT_LEVELS[newLevel].radius;
+                            const clampedMidX = Math.max(newRadius + 1, Math.min(midX, GAME_WIDTH - newRadius - 1));
+                            const newCat = createCatBody(clampedMidX, midY, newLevel, false, mergeAngle);
                             newCat.isMergeResult = true;
                             newCat.createdAt = now;
                             if (mergeAngularVelocity) {
@@ -3622,6 +3653,12 @@
                         } else {
                             playSound('victory');
                             updateScore(2000);
+                            // Патч 4.11: слияние сбрасывает отсчёт «3..2..1» (как и раньше), теперь с аккумулятором
+                            isWarningActive = false;
+                            warningElapsedMs = 0;
+                            warningStartTime = 0;
+                            const wElMax = document.getElementById('warning-screen');
+                            if (wElMax) wElMax.style.display = 'none';
                             createMergeExplosion(midX, midY, true);
                             mergeAnimations.push({
                                 level: level,
@@ -3722,9 +3759,17 @@
             }
         }
 
-        function updateGameLogic() {
+        function updateGameLogic(framePhysicsMs) {
             if (isGameOver) return;
             const now = Date.now();
+            // Патч 4.11 (P1-1): отсчёт «3…2…1…» идёт ТОЛЬКО по реально прошедшим
+            // физическим шагам этого кадра. На паузе, в меню, под рекламой и в свёрнутой
+            // вкладке gameLoop не крутит физику -> таймер стоит на месте.
+            if (isWarningActive) {
+                const stepMs = (typeof framePhysicsMs === 'number' && framePhysicsMs > 0)
+                    ? framePhysicsMs : GAME_FIXED_STEP;
+                warningElapsedMs += stepMs;
+            }
             // Патч 4: шаг интегрирования пружины (фиксированный, как у физики)
             const JIGGLE_DT = 1 / 60;
 
@@ -3824,24 +3869,27 @@
                 if (!isWarningActive) {
                     isWarningActive = true;
                     warningStartTime = Date.now();
+                    // Патч 4.11 (P1-1): отсчёт с нуля по аккумулятору шагов, НЕ по Date.now()
+                    warningElapsedMs = 0;
                     const warningEl = document.getElementById('warning-screen');
                     const timerEl = document.getElementById('warning-timer');
                     if (warningEl) warningEl.style.display = 'flex';
                     if (timerEl) timerEl.innerText = '3';
                 } else {
-                    const timeElapsed = Date.now() - warningStartTime;
-                    const timeLeft = Math.ceil((3000 - timeElapsed) / 1000);
-                    if (timeLeft <= 0) {
+                    const timeElapsed = warningElapsedMs;
+                    const timeLeft = Math.max(1, Math.ceil((3000 - timeElapsed) / 1000));
+                    if (timeElapsed >= 3000) {
                         triggerGameOver();
                     } else {
                         const timerEl = document.getElementById('warning-timer');
-                        if (timerEl) timerEl.innerText = timeLeft;
+                        if (timerEl) timerEl.innerText = String(timeLeft);
                     }
                 }
             } else {
                 if (isWarningActive) {
                     isWarningActive = false;
                     warningStartTime = 0;
+                    warningElapsedMs = 0;
                     const warningEl = document.getElementById('warning-screen');
                     if (warningEl) warningEl.style.display = 'none';
                 }
@@ -3854,8 +3902,7 @@
             try {
                 cancelTargetMode();
             } catch (e) {}
-            notifyGameplayStop();
-            syncRenderLoopToGameState();
+            syncPauseState();
             // Патч 3: партия проиграна — сохранённое поле убираем, чтобы игрок
             // не застревал в вечном проигрыше при следующей перезагрузке.
             clearFieldState();
@@ -3887,14 +3934,14 @@
             
             const gameOverEl = document.getElementById('game-over-screen');
             if (gameOverEl) gameOverEl.style.display = 'flex';
-            completedGames++;
             // Патч 4.10: на Game Over — гарантированная досылка рекорда (force), если он побит.
             // Внутри saveScoreToLeaderboard уходит только Math.floor(bestScore) и только при bestScore > lbBest.
             saveScoreToLeaderboard(bestScore, true);
             flushPlayerData(true);
-            // Патч 4.9: естественная пауза — экран Game Over. Interstitial показываем
-            // не раньше 2-й завершённой партии и не чаще, чем раз в 75 секунд.
+            // Патч 4.11 (P2-7): completedGames++ ушёл ПОСЛЕ показа — иначе счётчик уже был = 1
+            // на первой же партии и interstitial показывался на первом Game Over вопреки комментарию.
             maybeShowInterstitialOnGameOver();
+            completedGames++;
         }
 
         // Interstitial на экране Game Over. Безопасно: пауза, mute звука и восстановление после onClose.
@@ -3908,28 +3955,26 @@
                     callbacks: {
                         onOpen: () => {
                             beginAdBreak();
-                            isPaused = true;
+                            syncPauseState();
                         },
                         onClose: () => {
                             isGamePlayOverAdPending = false;
                             endAdBreak();
-                            // Экран Game Over остаётся, игра НЕ возобновляется
-                            isPaused = true;
-                            syncRenderLoopToGameState();
+                            // Патч 4.11 (P1-6): НЕ ставим паузу безусловно. Если партия уже
+                            // перезапущена и нет модалок/пауз — syncPauseState() сам оживит игру.
+                            syncPauseState();
                         },
                         onError: () => {
                             isGamePlayOverAdPending = false;
                             endAdBreak();
-                            isPaused = true;
-                            syncRenderLoopToGameState();
+                            syncPauseState();
                         }
                     }
                 });
             } catch (e) {
                 isGamePlayOverAdPending = false;
                 endAdBreak();
-                isPaused = true;
-                syncRenderLoopToGameState();
+                syncPauseState();
             }
         }
 
@@ -3947,7 +3992,7 @@
             if (!ysdk || !ysdk.adv) {
                 console.log("Реклама не поддерживается локально — спасаем игрока для теста");
                 applyRescue();
-                notifyGameplayStart();
+                syncPauseState();
                 return;
             }
 
@@ -3958,8 +4003,9 @@
                 isRescueAdClosed = true;
                 isRescueAdInFlight = false;
                 endAdBreak();
-                isPaused = false;
-                resumeGameplayIfAllowed();
+                // Патч 4.11 (P2-8): рендер и физика поднимаются сразу после закрытия рекламы,
+                // без 300-400 мс «застывшего кадра» (раньше цикл поднимал только сторож дроппера).
+                syncPauseState();
             };
 
             try {
@@ -3967,7 +4013,7 @@
                     callbacks: {
                         onOpen: () => {
                             beginAdBreak();
-                            isPaused = true;
+                            syncPauseState();
                         },
                         onRewarded: () => {
                             applyRescue();
@@ -3987,15 +4033,15 @@
                 isRescueAdInFlight = false;
                 isRescueAdClosed = true;
                 endAdBreak();
-                isPaused = false;
-                resumeGameplayIfAllowed();
+                syncPauseState();
             }
         }
 
         function applyRescue() {
             hasRevivedThisGame = true;
             isGameOver = false;
-            syncRenderLoopToGameState();
+            // Патч 4.11 (P2-8): пересчёт паузы сразу (если реклама ещё открыта — игра остаётся стоять)
+            syncPauseState();
             
             const gameOverEl = document.getElementById('game-over-screen');
             if (gameOverEl) gameOverEl.style.display = 'none';
@@ -4015,6 +4061,7 @@
             // 3. Сбрасываем экран тревоги
             isWarningActive = false;
             warningStartTime = 0;
+            warningElapsedMs = 0;
             const warningEl = document.getElementById('warning-screen');
             if (warningEl) warningEl.style.display = 'none';
 
@@ -4058,16 +4105,13 @@
                 }
             }
 
-            // 6. Блокируем мгновенный сброс и плавно спавним нового котика
-            canDrop = false;
+            // 6. Патч 4.11 (P2-8): дроппер выдаём СРАЗУ, без 300 мс паузы кадра.
+            // Реклама ещё может быть открыта — тогда игру держит на паузе syncPauseState(),
+            // а сразу после onClose рендер стартует в тот же тик.
             rollNextCat();
-            
-            setTimeout(() => {
-                if (!isGameOver && !isPaused) {
-                    spawnDropper();
-                    canDrop = true;
-                }
-            }, 300);
+            spawnDropper();
+            canDrop = true;
+            syncPauseState();
 
             // Патч 3: спасённое поле сразу фиксируем локально и ставим в очередь облака,
             // чтобы закрытие вкладки сразу после спасения не потеряло партию.
@@ -4097,24 +4141,17 @@
                 return;
             }
 
-            isPaused = true;
-            notifyGameplayStop();
-            syncRenderLoopToGameState();
             document.getElementById('booster-modal').style.display = 'flex';
+            syncPauseState();
         }
 
         function closeBoosterModal(event) {
             if (event) event.stopPropagation();
             document.getElementById('booster-modal').style.display = 'none';
-            isPaused = false;
-            notifyGameplayStart();
-            syncRenderLoopToGameState();
-            // Патч 4.7.3: если таймер спавна протух, пока модалка держала паузу, — выдаём дроппера сразу
-            if (isSpawnDelayed) {
-                isSpawnDelayed = false;
-                ensureDropperReady();
-                canDrop = true;
-            }
+            // Патч 4.11 (P1-2): пауза снимается ТОЛЬКО через единый гейт syncPauseState().
+            // При активной платформенной паузе, рекламе или потере фокуса игра остаётся замороженной.
+            // Хвост isSpawnDelayed обрабатывает сам syncPauseState().
+            syncPauseState();
         }
 
         function confirmBoosterAd(event) {
@@ -4129,18 +4166,17 @@
             if (freeBroomCharges > 0) {
                 consumeFreeCharge('broom');
                 markBoosterUsed();
-                isPaused = false;
+                // Патч 4.11: пауза пересчитывается единым гейтом
+                syncPauseState();
                 enableTargetMode();
-                notifyGameplayStart();
                 return;
             }
 
             if (!ysdk || !ysdk.adv) {
                 console.log("Реклама не поддерживается локально — включаем выбор котика для теста");
                 markBoosterUsed();
-                isPaused = false;
+                syncPauseState();
                 enableTargetMode();
-                notifyGameplayStart();
                 return;
             }
 
@@ -4154,32 +4190,32 @@
                     callbacks: {
                         onOpen: () => {
                             beginAdBreak();
-                            isPaused = true;
+                            syncPauseState();
                         },
                         onRewarded: () => {
                             markBoosterUsed();
                             rewardGranted = true;
                             // Пока рекламное окно не закрыто — игра обязана оставаться на паузе
-                            isPaused = true;
+                            syncPauseState();
                         },
                         onClose: () => {
                             isBoosterAdInFlight = false;
                             endAdBreak();
-                            isPaused = false;
+                            // Патч 4.11 (P0-1/P1-2): пауза снимается ТОЛЬКО единым гейтом.
+                            // Режим «Метёлки» включаем строго ПОСЛЕ закрытия рекламного окна.
+                            syncPauseState();
                             if (rewardGranted && !isGameOver) {
                                 // Патч 4.7.3: страховка от софтлока — если таймер спавна протух,
                                 // пока шла реклама, выдаём нового дроппера ДО включения режима метёлки.
                                 ensureDropperReady();
                                 enableTargetMode();
                             }
-                            resumeGameplayIfAllowed();
                         },
                         onError: (e) => {
                             console.log('Ошибка rewarded рекламы бустера', e);
                             isBoosterAdInFlight = false;
                             endAdBreak();
-                            isPaused = false;
-                            resumeGameplayIfAllowed();
+                            syncPauseState();
                         }
                     }
                 });
@@ -4188,8 +4224,7 @@
                 console.log('Синхронная ошибка показа rewarded рекламы бустера', err);
                 isBoosterAdInFlight = false;
                 endAdBreak();
-                isPaused = false;
-                resumeGameplayIfAllowed();
+                syncPauseState();
             }
         }
 
@@ -4220,20 +4255,17 @@
                 return;
             }
 
-            isPaused = true;
-            notifyGameplayStop();
-            syncRenderLoopToGameState();
             isShakeModalOpen = true;
             document.getElementById('shake-modal').style.display = 'flex';
+            syncPauseState();
         }
 
         function closeShakeModal(event) {
             if (event) event.stopPropagation();
             isShakeModalOpen = false;
             document.getElementById('shake-modal').style.display = 'none';
-            isPaused = false;
-            notifyGameplayStart();
-            syncRenderLoopToGameState();
+            // Патч 4.11 (P1-2): только единый гейт паузы
+            syncPauseState();
         }
 
         function confirmShakeAd(event) {
@@ -4252,10 +4284,8 @@
             if (freeShakeCharges > 0) {
                 consumeFreeCharge('shake');
                 markShakeUsed();
-                isPaused = false;
-                syncRenderLoopToGameState();
+                syncPauseState();
                 startShakeField();
-                notifyGameplayStart();
                 return;
             }
 
@@ -4263,40 +4293,41 @@
             if (!ysdk || !ysdk.adv) {
                 console.log("Реклама не поддерживается локально — запускаем встряску для теста");
                 markShakeUsed();
-                isPaused = false;
-                syncRenderLoopToGameState();
+                syncPauseState();
                 startShakeField();
-                notifyGameplayStart();
                 return;
             }
 
             notifyGameplayStop();
             isShakeAdInFlight = true;
+            // Патч 4.11 (P0-1): награду только КОПИМ в onRewarded, а встряску запускаем
+            // и снимаем паузу СТРОГО в onClose — зеркально confirmBoosterAd.
+            let rewardGranted = false;
             try {
                 ysdk.adv.showRewardedVideo({
                     callbacks: {
                         onOpen: () => {
                             beginAdBreak();
-                            isPaused = true;
+                            syncPauseState();
                         },
                         onRewarded: () => {
+                            // Рекламное окно ещё на экране: физика, рендер и звук обязаны стоять
                             markShakeUsed();
-                            isPaused = false;
-                            syncRenderLoopToGameState();
-                            startShakeField();
+                            rewardGranted = true;
                         },
                         onClose: () => {
                             isShakeAdInFlight = false;
                             endAdBreak();
-                            isPaused = false;
-                            resumeGameplayIfAllowed();
+                            syncPauseState();
+                            if (rewardGranted && !isGameOver) {
+                                startShakeField();
+                            }
                         },
                         onError: (e) => {
                             console.log('Ошибка rewarded рекламы встряски', e);
                             isShakeAdInFlight = false;
                             endAdBreak();
-                            isPaused = false;
-                            resumeGameplayIfAllowed();
+                            syncPauseState();
                         }
                     }
                 });
@@ -4305,19 +4336,15 @@
                 console.log('Синхронная ошибка показа rewarded-рекламы встряски', err);
                 isShakeAdInFlight = false;
                 endAdBreak();
-                isPaused = false;
-                resumeGameplayIfAllowed();
+                syncPauseState();
             }
         }
 
         function markShakeUsed() {
             hasUsedShakeThisGame = true;
-            try {
-                const badge = document.getElementById('shake-badge-count');
-                const btn = document.getElementById('btn-shake-booster');
-                if (badge) { badge.innerText = '0/1'; badge.classList.add('used'); }
-                if (btn) btn.classList.add('disabled');
-            } catch (e) {}
+            // Патч 4.11 (P2-6): бейдж («подарок + N» при бесплатных зарядах) и disabled
+            // считает единый applyBoosterButtonState() — без хардкода «0/1».
+            try { applyBoosterButtonState(); } catch (e) {}
         }
 
         function startShakeField() {
@@ -4345,6 +4372,7 @@
                 b.createdAt = now + SHAKE_DURATION_MS + 900;
                 isWarningActive = false;
                 warningStartTime = 0;
+                warningElapsedMs = 0;
                 const w = document.getElementById('warning-screen');
                 if (w) w.style.display = 'none';
             }
@@ -4399,15 +4427,8 @@
 
         function markBoosterUsed() {
             hasUsedBoosterThisGame = true;
-            const badge = document.getElementById('booster-badge-count');
-            const boosterBtn = document.getElementById('btn-undo-booster');
-            if (badge) {
-                badge.innerText = "0/1";
-                badge.classList.add('used');
-            }
-            if (boosterBtn) {
-                boosterBtn.classList.add('disabled');
-            }
+            // Патч 4.11 (P2-6): единый пересчёт бейджа и disabled (учитывает бесплатные заряды)
+            try { applyBoosterButtonState(); } catch (e) {}
         }
 
         // Патч 4.7.2: единый пересчёт экранных координат в мир Matter.js (370×700).
@@ -4426,9 +4447,9 @@
         function enableTargetMode() {
             targetRemovalsLeft = 1;  // Патч 4: удаляем ровно одного любого кота
             isTargetModeActive = true;
-            // Патч 4.7.2: пауза (в т.ч. оставшаяся после показа рекламы) НЕ должна блокировать тап по коту
-            isPaused = false;
-            syncRenderLoopToGameState();
+            // Патч 4.11 (P1-2): прямой isPaused = false запрещён — только единый гейт паузы.
+            // При активной платформенной паузе/рекламе/потере фокуса физика не оживает.
+            syncPauseState();
             updateTargetBannerText();
             document.getElementById('target-mode-banner').style.display = 'flex';
             const overlay = document.getElementById('target-overlay-canvas');
@@ -4572,6 +4593,7 @@
             applyMergeJiggle(null, catBody.position.x, catBody.position.y, 90);
 
             isWarningActive = false;
+            warningElapsedMs = 0;
             const warningEl = document.getElementById('warning-screen');
             if (warningEl) warningEl.style.display = 'none';
 
@@ -4976,9 +4998,7 @@
                 if (colModal && colModal.style.display === 'flex') colModal.style.display = 'none';
                 const dlModal = document.getElementById('daily-modal');
                 if (dlModal && dlModal.style.display === 'flex') dlModal.style.display = 'none';
-                notifyGameplayStop();
-                isPaused = true;
-                syncRenderLoopToGameState();
+                syncPauseState();
                 document.getElementById('settings-modal').style.display = 'flex';
                 return;
             }
@@ -4987,10 +5007,8 @@
                 document.getElementById('leaderboard-modal').style.display = 'none';
                 closeSettings(event);
             } else {
-                isPaused = true;
-                notifyGameplayStop();
-                syncRenderLoopToGameState();
                 document.getElementById('settings-modal').style.display = 'flex';
+                syncPauseState();
             }
         }
 
@@ -4999,20 +5017,8 @@
             document.getElementById('settings-modal').style.display = 'none';
 
             setTimeout(() => {
-                // Патч 4.8: не снимаем паузу, если её держит площадка, реклама или другая модалка
-                if (isPlatformPaused || isAdShowing || isAudioSuspendedForAd || isGameOver || hasBlockingModalOpen()) {
-                    isPaused = true;
-                    syncRenderLoopToGameState();
-                    return;
-                }
-                isPaused = false;
-                notifyGameplayStart();
-                syncRenderLoopToGameState();
-                if (isSpawnDelayed) {
-                    if (!activeDropper) spawnDropper();
-                    canDrop = true;
-                    isSpawnDelayed = false;
-                }
+                // Патч 4.11: пауза снимается ТОЛЬКО единым гейтом (площадка, реклама, фокус, модалки)
+                syncPauseState();
             }, 50); 
         }
 
@@ -5067,7 +5073,7 @@
                         callbacks: {
                             onOpen: () => {
                                 beginAdBreak();
-                                isPaused = true;
+                                syncPauseState();
                             },
                             onClose: () => {
                                 finishInterstitial();
@@ -5083,7 +5089,6 @@
                     isResetAdInFlight = false;
                     isResetAdClosed = true;
                     endAdBreak();
-                    isPaused = false;
                     executeReset(e);
                 }
             } else {
@@ -5095,6 +5100,9 @@
             if (e) e.stopPropagation();
             
             isGameOver = false;
+            // Патч 4.11 (P1-6 / P2-11): рестарт закрывает «подвисший» флаг гейм-оверного interstitial,
+            // иначе его поздние onClose/onError могли оставить новую партию на паузе.
+            isGamePlayOverAdPending = false;
             hasRevivedThisGame = false;
             hasUsedBoosterThisGame = false;
             hasUsedShakeThisGame = false;
@@ -5123,26 +5131,13 @@
                 const oCtx = overlay.getContext('2d');
                 oCtx.clearRect(0, 0, overlay.width, overlay.height);
             }
+            // Патч 4.11 (P2-6): не хардкодим «1/1» и classList.disabled — состояние кнопок
+            // и бейджей (включая иконку подарка при free-зарядах) считает один applyBoosterButtonState()
             const boosterBtn = document.getElementById('btn-undo-booster');
-            const boosterBadge = document.getElementById('booster-badge-count');
-            if (boosterBtn) {
-                boosterBtn.style.display = 'flex';
-                boosterBtn.classList.remove('disabled');
-            }
-            if (boosterBadge) {
-                boosterBadge.innerText = "1/1";
-                boosterBadge.classList.remove('used');
-            }
+            if (boosterBtn) boosterBtn.style.display = 'flex';
             const shakeBtnR = document.getElementById('btn-shake-booster');
-            const shakeBadgeR = document.getElementById('shake-badge-count');
-            if (shakeBtnR) {
-                shakeBtnR.style.display = 'flex';
-                shakeBtnR.classList.remove('disabled');
-            }
-            if (shakeBadgeR) {
-                shakeBadgeR.innerText = "1/1";
-                shakeBadgeR.classList.remove('used');
-            }
+            if (shakeBtnR) shakeBtnR.style.display = 'flex';
+            try { applyBoosterButtonState(); } catch (e) {}
             
             document.getElementById('settings-modal').style.display = 'none';
             document.getElementById('game-over-screen').style.display = 'none';
@@ -5180,17 +5175,18 @@
             
             activeDropper = null;
             mergeAnimations = [];
-            isPaused = false;
             isWarningActive = false;
             warningStartTime = 0;
+            warningElapsedMs = 0;
             canDrop = true;
             isSpawnDelayed = false; 
-            
+
+            // Патч 4.11: новый мир и новый рендер — цикл и пауза синхронизируются единым гейтом
             setupPhysicsWorld();
             rollNextCat();
             spawnDropper();
             refreshEvoStripLabels(getHighestCatOnField());
-            notifyGameplayStart();
+            syncPauseState();
         }
 
         // Ожидание глобального YaGames для неблокирующего <script src="/sdk.js" async>.
@@ -5351,10 +5347,22 @@
                 }
             }
 
-            // Fallback на localStorage
+            // Патч 4.11 (P1-4): локальный рекорд берём ТОЛЬКО если он принадлежит ЭТОМУ
+            // же аккаунту Яндекса. Раньше cats_best_score лежал без владельца, и рекорд
+            // предыдущего игрока (4321) уходил в лидерборд нового аккаунта с lbBest = 0.
             if (!bestScore) {
                 try {
-                    bestScore = parseInt(localStorage.getItem('cats_best_score') || '0', 10);
+                    const localBest = readLocalBestScore();
+                    const uid = currentPlayerUniqueID || null;
+                    const ownerMatches = (localBest.uid === null)
+                        ? (uid === null)             // легаси-запись без владельца — только гостю/офлайну
+                        : (uid === localBest.uid);   // запись с владельцем — строго тому же аккаунту
+                    if (ownerMatches) {
+                        bestScore = localBest.score;
+                    } else if (localBest.score > 0) {
+                        // чужой рекорд удаляем, чтобы он не всплыл при следующем запуске
+                        try { localStorage.removeItem('cats_best_score'); } catch (e2) {}
+                    }
                 } catch(e) {}
             }
             // Патч 4.10: если серверный рекорд лидерборда уже синхронизирован — берём максимум
@@ -5422,9 +5430,33 @@
         let lastCloudSaveTime = 0;
         let cloudSaveTimerId = null;
 
+        // Патч 4.11 (P1-4): рекорд хранится вместе с владельцем — { uid, score }.
+        // Формат старой версии (просто число) читается как «владелец неизвестен».
+        function readLocalBestScore() {
+            try {
+                const raw = localStorage.getItem('cats_best_score');
+                if (!raw) return { uid: null, score: 0 };
+                if (raw.charAt(0) === '{') {
+                    const obj = JSON.parse(raw);
+                    const sc = Number(obj && obj.score);
+                    return {
+                        uid: (obj && typeof obj.uid === 'string' && obj.uid) ? obj.uid : null,
+                        score: (isFinite(sc) && sc > 0) ? Math.floor(sc) : 0
+                    };
+                }
+                const legacy = parseInt(raw, 10);
+                return { uid: null, score: (isFinite(legacy) && legacy > 0) ? legacy : 0 };
+            } catch (e) {
+                return { uid: null, score: 0 };
+            }
+        }
+
         function writeLocalPlayerData() {
             try {
-                localStorage.setItem('cats_best_score', bestScore.toString());
+                localStorage.setItem('cats_best_score', JSON.stringify({
+                    uid: currentPlayerUniqueID || null,
+                    score: Math.floor(Number(bestScore) || 0)
+                }));
                 localStorage.setItem('cats_is_muted', isMuted.toString());
             } catch(e) {}
         }
@@ -5691,7 +5723,11 @@
                 if (force) scheduleForceLbResend(LB_MIN_PLATFORM_GAP);
                 return;
             }
-
+            // Патч 4.11 (P1-3): флаг «запрос в полёте» выставляется СИНХРОННО, до любых await
+            // (раньше он ставился уже после await isAvailableMethod, и два одновременных
+            // вызова успевали оба отправить setScore). Снимается строго в finally.
+            isLbSendInFlight = true;
+            try {
             if (lbBest === null) {
                 await syncLeaderboardBest();
                 if (lbBest === null) return;
@@ -5716,6 +5752,16 @@
                 if (!lb) return;
 
                 if (isLegacyLeaderboard(lb)) {
+                    // Патч 4.11 (P2-11): legacy-ветка тоже уважает isAvailableMethod (если он есть)
+                    if (ysdk && typeof ysdk.isAvailableMethod === 'function') {
+                        let canSetLegacy = false;
+                        try {
+                            canSetLegacy = await ysdk.isAvailableMethod('leaderboards.setScore');
+                        } catch (e2) {
+                            canSetLegacy = true; // старый SDK без поддержки метода — пробуем как раньше
+                        }
+                        if (canSetLegacy === false) return;
+                    }
                     lastLeaderboardSendTime = Date.now();
                     await lb.setLeaderboardScore('topscores', scoreToSend);
                     lastSentLeaderboardScore = scoreToSend;
@@ -5735,13 +5781,15 @@
                 }
 
                 if (typeof lb.setScore !== 'function') return;
-                isLbSendInFlight = true;
                 lastLeaderboardSendTime = Date.now();
                 await lb.setScore('topscores', scoreToSend);
                 lastSentLeaderboardScore = scoreToSend;
                 lbBest = Math.max(lbBest, scoreToSend);
             } catch (err) {
                 console.log('Ошибка записи рекорда', err);
+            } finally {
+                isLbSendInFlight = false;
+            }
             } finally {
                 isLbSendInFlight = false;
             }
@@ -5808,28 +5856,9 @@
                 || isShown(shakeModal) || isShown(gameOverEl);
 
             // Под лидербордом остались настройки — управление возвращается в них, пауза сохраняется
-            if (otherModalOpen) {
-                isPaused = true;
-                syncRenderLoopToGameState();
-                return;
-            }
-
-            // Прочие блокировки: платформенная пауза, реклама, встряска — игру не будим
-            if (isPlatformPaused || isAdShowing || isAudioSuspendedForAd || isShaking) {
-                isPaused = true;
-                syncRenderLoopToGameState();
-                return;
-            }
-
-            isPaused = false;
-            syncRenderLoopToGameState();
-            notifyGameplayStart();
-            // Страховка от «пустого экрана»: если дроппер протух, пока висела модалка, выдаём новый
-            if (!isGameOver && isSpawnDelayed) {
-                isSpawnDelayed = false;
-                ensureDropperReady();
-                canDrop = true;
-            }
+            // Патч 4.11: единый гейт паузы — учитывает настройки/бустер/встряску/Game Over,
+            // платформенную паузу, рекламу, потерю фокуса и хвост isSpawnDelayed
+            syncPauseState();
         }
         // Экспорт для inline-onclick в разметке (кнопка «Закрыть» у лидерборда)
         window.closeLeaderboard = closeLeaderboard;
