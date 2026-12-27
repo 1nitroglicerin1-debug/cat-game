@@ -221,11 +221,6 @@
         #score-val[data-len="6"] { font-size: 21px; letter-spacing: -0.8px; }
         #score-val[data-len="7"] { font-size: 17px; letter-spacing: -1px; }
 
-        .score-pop {
-            transform: scale(1.12);
-            transition: transform 0.1s ease-out;
-        }
-
         /* Патч 4.13: слот рекорда подогнан под вдавленность спрайта
            (x 27.9%..89.5%, y 67.5%..80%): слева отступ от короны сокращён
            (25.5% вместо 27%), справа 8.5% вместо 5%, по вертикали 59%..13%.
@@ -272,7 +267,6 @@
         .hud-tile:active { transform: scale(0.93); }
         .hud-tile.hud-score:active { transform: none; }
 
-        /* Точка ежедневной награды на плитке настроек. */
         #btn-settings { position: relative; }
         /* Патч 4: индикация опасности — мягкое свечение рамки стакана */
         #game-container.danger {
@@ -280,23 +274,6 @@
                         0 10px 20px rgba(0, 0, 0, 0.3),
                         0 0 0 3px rgba(214, 48, 49, 0.30),
                         0 0 22px 6px rgba(214, 48, 49, 0.30);
-        }
-
-        /* Патч 4: визуальная тряска стакана при бустере «Встряхнуть» */
-        @keyframes shakeFieldWobble {
-            0%   { transform: translate(0, 0); }
-            12%  { transform: translate(-4px, 2px); }
-            25%  { transform: translate(4px, -2px); }
-            37%  { transform: translate(-3px, -1px); }
-            50%  { transform: translate(3px, 2px); }
-            62%  { transform: translate(-2px, 1px); }
-            75%  { transform: translate(2px, -1px); }
-            87%  { transform: translate(-1px, 0); }
-            100% { transform: translate(0, 0); }
-        }
-
-        #game-container.shaking {
-            animation: shakeFieldWobble 0.24s linear 0s 5;
         }
 
         /* Патч 4.12: порядок плиток в ряду — счёт, Метёлка, Встряхнуть,
@@ -531,15 +508,7 @@
            пустым, чтобы старые ссылки в JS не ломались. */
         .booster-emoji { display: none; }
 
-        /* Патч 4.13: бейдж зарядов стал крупнее и контрастнее.
-           Было: 18×16, шрифт 9px, иконка 9px, зелёный #10B981→#059669.
-           Стало: 24×20, шрифт 12px, иконка 11px, тёмно-зелёный #047857→#065F46
-           (контраст с белой цифрой 4.9:1 вместо 2.9:1) + белая обводка 2px. */
-        /* Патч 4.14: бейдж перенесён из правого нижнего угла в НИЖНИЙ ЦЕНТР плитки
-           (bottom: -7px, left: 50%, translateX(-50%)) и вырос: min-height 26px,
-           padding 0 9px, 15px/900, белая обводка 2px, плотный зелёный #118A47.
-           Плитка и панель держат overflow: visible — плашка свисает под спрайт
-           и не перекрывает ни иконку бустера, ни рамку стакана. */
+        /* Лимит партии и явная отметка рекламного видео. */
         .booster-badge {
             position: absolute;
             bottom: -7px;
@@ -551,14 +520,14 @@
             gap: 2px;
             min-width: 34px;
             min-height: 26px;
-            background: #118A47;
+            background: #08683d;
             color: #FFFFFF;
             font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', Arial, sans-serif;
             font-style: normal;
             font-synthesis: none;
             font-size: 15px;
             font-weight: 900;
-            padding: 0 9px;
+            padding: 0 6px;
             border-radius: 13px;
             border: 2px solid #FFFFFF;
             letter-spacing: 0.2px;
@@ -571,24 +540,17 @@
             z-index: 2;
         }
 
-        /* Патч 4.9.1: inline SVG-иконка подарка в бейдже зарядов вместо системного эмодзи.
-           Патч 4.14: иконка больше не рендерится ни для одного бустера —
-           оба показывают честный счётчик X/Y. Класс оставлен для совместимости. */
-        .booster-badge .badge-gift {
-            display: none;
-            width: 11px;
-            height: 11px;
-            flex: 0 0 auto;
+        .booster-badge svg {
+            width: 18px;
+            height: 15px;
+            flex: none;
+            color: #fff3bd;
         }
-
         .booster-badge .badge-num {
             display: block;
             line-height: 1;
         }
 
-        /* Патч 4.13: израсходованный заряд — серый, но контраст цифры сохранён
-           (было #9CA3AF со белым текстом 2.3:1, стало #6B7280 — 4.2:1).
-           Патч 4.14: фон #6B7280, белая обводка та же; тут показывается «0/1». */
         .booster-badge.used {
             background: #5F6B7A;
             color: #FFFFFF;
@@ -703,86 +665,6 @@
             background: #FFF5EB;
         }
 
-        /* ===== Патч 4.9: ежедневная награда и галерея коллекции ===== */
-        .daily-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-            width: 100%;
-            margin-bottom: 4px;
-        }
-
-        .daily-cell {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            padding: 7px 2px;
-            border-radius: 10px;
-            background: rgba(196, 138, 94, 0.16);
-            border: 2px solid rgba(196, 138, 94, 0.35);
-            color: #5D4037;
-            font-size: 11px;
-            font-weight: 700;
-            line-height: 1.2;
-            text-align: center;
-        }
-
-        .daily-cell .daily-cell-day {
-            font-size: 10px;
-            opacity: 0.75;
-        }
-
-        /* Патч 4.11 (P2-10): селектор синхронизирован с разметкой (renderDailyGrid ->
-           .daily-cell-label). Раньше CSS описывал несуществующий .daily-cell-val. */
-        .daily-cell .daily-cell-label {
-            font-size: 11px;
-            font-weight: 800;
-            line-height: 1.15;
-            font-variant-numeric: tabular-nums;
-            word-break: break-word;
-        }
-
-        .daily-cell.done {
-            background: rgba(16, 185, 129, 0.16);
-            border-color: rgba(5, 150, 105, 0.55);
-            color: #059669;
-        }
-
-        .daily-cell.today {
-            background: #FFF3E0;
-            border-color: #D35400;
-            color: #D35400;
-            box-shadow: 0 0 0 2px rgba(211, 84, 0, 0.18);
-        }
-
-        /* Патч 4.9: точка «есть доступная ежедневная награда» на кнопке настроек */
-        #btn-settings { position: relative; }
-
-        .daily-dot {
-            display: none;
-            position: absolute;
-            top: 5px;
-            right: 5px;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: #10B981;
-            box-shadow: 0 0 0 2px rgba(253, 251, 247, 0.95), 0 2px 6px rgba(0, 0, 0, 0.25);
-            pointer-events: none;
-        }
-
-        .daily-dot.show { display: block; }
-
-        .daily-note {
-            font-size: 13px;
-            color: #5D4037;
-            opacity: 0.85;
-            margin: 0 0 2px 0;
-            line-height: 1.35;
-        }
-
         .collection-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -876,11 +758,6 @@
             background: #10B981;
         }
 
-        .daily-cell .daily-cell-ico {
-            font-size: 16px;
-            line-height: 1;
-        }
-
         .leaderboard-item .rank-name {
             display: flex;
             gap: 8px;
@@ -910,41 +787,6 @@
         .rank-normal {
             color: #5D4037;
             font-weight: 600;
-        }
-
-        .merge-glow {
-            position: absolute;
-            width: 120px;
-            height: 120px;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%);
-            border-radius: 50%;
-            transform: translate(-50%, -50%) scale(0.2);
-            pointer-events: none;
-            z-index: 15;
-            animation: glowPop 0.4s ease-out forwards;
-        }
-        
-        .merge-glow.epic {
-            background: radial-gradient(circle, rgba(255, 235, 150, 0.9) 0%, rgba(255, 180, 50, 0) 75%);
-            animation: glowPopEpic 0.8s ease-out forwards;
-        }
-
-        .merge-star {
-            position: absolute;
-            font-size: 20px;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-            z-index: 16;
-            animation: starFly 0.5s ease-out forwards;
-        }
-
-        .epic-flash {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: white;
-            z-index: 25;
-            pointer-events: none;
-            animation: flashFade 0.7s ease-out forwards;
         }
 
         #target-mode-banner {
@@ -1021,26 +863,6 @@
         @keyframes targetPulse {
             0% { transform: translateX(-50%) scale(1); }
             100% { transform: translateX(-50%) scale(1.04); box-shadow: 0 8px 22px rgba(16, 185, 129, 0.5); }
-        }
-
-        @keyframes glowPop {
-            0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
-            100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
-        }
-        
-        @keyframes glowPopEpic {
-            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
-            100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
-        }
-
-        @keyframes starFly {
-            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
-            100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.2) rotate(180deg); opacity: 0; }
-        }
-        
-        @keyframes flashFade {
-            0% { opacity: 0.9; }
-            100% { opacity: 0; }
         }
 
         @keyframes warningPulse {
@@ -1322,13 +1144,10 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .merge-glow,
-            .merge-star,
-            .epic-flash,
+
             .warning-text,
             #target-mode-banner,
-            #evo-toast,
-            #game-container.shaking {
+            #evo-toast {
                 animation: none;
                 transition: none;
             }
@@ -1356,18 +1175,18 @@
                 <!-- Настройки -->
                 <button class="hud-tile btn-ctrl" id="btn-settings" onclick="openSettings(event)" title="Settings" aria-label="Settings">
                     <img class="hud-bg" src="./assets/hud_settings.webp?v=412" alt="" aria-hidden="true" draggable="false">
-                    <span class="daily-dot" id="daily-dot" aria-hidden="true"></span>
+
                 </button>
                 <!-- Патч 4.12: панель бустеров — Метёлка + Встряхнуть, спрайты вместо эмодзи -->
                 <div class="booster-panel">
-                    <button id="btn-undo-booster" class="hud-tile btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Убрать любого котика (1 раз за игру)" aria-label="Убрать любого котика (1 раз за игру)">
+                    <button id="btn-undo-booster" class="hud-tile btn-ctrl booster-btn" onclick="openBoosterModal(event)" title="Метёлка за рекламу (2 раза за игру)" aria-label="Метёлка за рекламу (2 раза за игру)">
                         <img class="hud-bg" src="./assets/hud_broom.webp?v=412" alt="" aria-hidden="true" draggable="false">
-                        <span id="booster-badge-count" class="booster-badge">1/1</span>
+                        <span id="booster-badge-count" class="booster-badge"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1" y="1" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4 14 8 8 12Z" fill="currentColor"/></svg><span class="badge-num">2/2</span></span>
                     </button>
 
-                    <button id="btn-shake-booster" class="hud-tile btn-ctrl booster-btn" onclick="openShakeModal(event)" title="Встряхнуть стакан (1 раз за игру)" aria-label="Встряхнуть стакан (1 раз за игру)">
+                    <button id="btn-shake-booster" class="hud-tile btn-ctrl booster-btn" onclick="openShakeModal(event)" title="Встряска за рекламу (1 раз за игру)" aria-label="Встряска за рекламу (1 раз за игру)">
                         <img class="hud-bg" src="./assets/hud_shake.webp?v=412" alt="" aria-hidden="true" draggable="false">
-                        <span id="shake-badge-count" class="booster-badge">1/1</span>
+                        <span id="shake-badge-count" class="booster-badge"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1" y="1" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4 14 8 8 12Z" fill="currentColor"/></svg><span class="badge-num">1/1</span></span>
                     </button>
                 </div>
             </div>
@@ -1410,7 +1229,7 @@
                     <button class="menu-btn btn-secondary" id="i18n-restart" onclick="resetGameWrapper(event)">Начать заново</button>
                     <button class="menu-btn btn-accent" id="i18n-leaderboard" onclick="showLeaderboard()">Таблица рекордов</button>
                     <button class="menu-btn btn-secondary" id="btn-open-collection" onclick="openCollectionModal(event)">Коллекция</button>
-                    <button class="menu-btn btn-reward" id="btn-open-daily" onclick="openDailyModal(event)">Ежедневный бонус</button>
+
                 </div>
             </div>
 
@@ -1428,18 +1247,6 @@
                         <span id="i18n-booster-watch">Смотреть (Реклама)</span>
                     </button>
                     <button class="menu-btn btn-secondary" id="i18n-booster-cancel" onclick="closeBoosterModal(event)">Отмена</button>
-                </div>
-            </div>
-
-            <!-- Патч 4.9: ежедневная награда + галерея коллекции -->
-            <div id="daily-modal" class="modal-overlay">
-                <div class="menu-content">
-                    <h2 id="i18n-daily-title">ЕЖЕДНЕВНЫЙ БОНУС</h2>
-                    <p class="daily-note" id="i18n-daily-desc">Заходи каждый день и забирай бесплатный бустер.</p>
-                    <div class="daily-grid" id="daily-grid"></div>
-                    <p class="daily-note" id="daily-status"></p>
-                    <button class="menu-btn btn-primary" id="btn-daily-claim" onclick="claimDailyReward(event)">ЗАБРАТЬ</button>
-                    <button class="menu-btn btn-secondary" id="i18n-daily-close" onclick="closeDailyModal(event)">ЗАКРЫТЬ</button>
                 </div>
             </div>
 
@@ -1550,19 +1357,18 @@
                 lb_empty: "Нет данных",
                 lb_error: "Ошибка загрузки данных",
                 save: "СПАСТИСЬ (ВИДЕО)",
-                undo_title: "Убрать любого котика (1 раз за игру)",
                 target_prompt: "Нажми на котика, которого хочешь убрать",
                 target_empty: "На поле нет котов для удаления!",
                 booster_title: "БУСТЕР «МЕТЁЛКА»",
                 booster_desc: "Посмотрите короткое видео, чтобы убрать любого 1 котика с поля?",
                 booster_watch: "СМОТРЕТЬ (РЕКЛАМА)",
-                booster_aria: "Убрать любого котика (1 раз за игру)",
+                booster_aria: "Метёлка за рекламу (2 раза за игру)",
                 shake_title: "БУСТЕР «ВСТРЯХНУТЬ СТАКАН»",
-                shake_desc: "Посмотрите короткое видео, чтобы мягко встряхнуть стакан?",
+                shake_desc: "Посмотрите короткое видео, чтобы встряхнуть стакан?",
                 shake_watch: "СМОТРЕТЬ (РЕКЛАМА)",
-                shake_aria: "Встряхнуть стакан (1 раз за игру)",
+                shake_aria: "Встряска за рекламу (1 раз за игру)",
                 shake_empty: "Стакан пуст — встряхивать нечего!",
-                shake_used: "Бустер «Встряхнуть» уже использован!",
+                ad_unavailable: "Реклама недоступна. Попробуйте позже.",
                 combo_prefix: "x",
                 cancel: "ОТМЕНА",
                 settings_title: "Настройки",
@@ -1573,24 +1379,13 @@
                 evo_max_evolution: "Максимальная эволюция!",
                 evo_strip_hint: "Открыто видов: {n} из 11",
                 evo_max_done: "Все 11 видов открыты!",
-                daily_title: "ЕЖЕДНЕВНЫЙ БОНУС",
-                daily_desc: "Заходи каждый день и получай бесплатный бустер.",
-                daily_ready: "Награда за сегодня готова!",
-                daily_claimed: "Награда получена. Возвращайся завтра!",
-                daily_tomorrow: "Следующая награда — завтра.",
-                daily_claim: "ЗАБРАТЬ",
-                daily_close: "ЗАКРЫТЬ",
-                daily_day: "День {n}",
-                daily_reward_broom: "Метёлка",
-                daily_reward_shake: "Встряска",
-                daily_reward_both: "×2 бустера",
-                daily_reward_big: "×2 + бонус",
+
                 collection_title: "КОЛЛЕКЦИЯ",
                 collection_progress: "Открыто: {n} из 11",
                 collection_locked: "???",
                 collection_close: "ЗАКРЫТЬ",
                 collection_open: "КОЛЛЕКЦИЯ",
-                daily_open: "ЕЖЕДНЕВНЫЙ БОНУС"
+
             },
             en: {
                 score: "Score",
@@ -1612,19 +1407,18 @@
                 lb_empty: "No data",
                 lb_error: "Failed to load data",
                 save: "RESCUE (AD)",
-                undo_title: "Remove any cat (1 per game)",
                 target_prompt: "Tap the cat you want to remove",
                 target_empty: "No cats to remove on the field!",
                 booster_title: "BROOM BOOSTER",
                 booster_desc: "Watch a short video to remove any 1 cat from the field?",
                 booster_watch: "WATCH (AD)",
-                booster_aria: "Remove any cat (1 per game)",
+                booster_aria: "Broom with video ad (2 per game)",
                 shake_title: "SHAKE THE JAR BOOSTER",
-                shake_desc: "Watch a short video to gently shake the jar?",
+                shake_desc: "Watch a short video to shake the jar?",
                 shake_watch: "WATCH (AD)",
-                shake_aria: "Shake the jar (1 per game)",
+                shake_aria: "Shake with video ad (1 per game)",
                 shake_empty: "The jar is empty — nothing to shake!",
-                shake_used: "The Shake booster has already been used!",
+                ad_unavailable: "Ad unavailable. Please try again later.",
                 combo_prefix: "x",
                 cancel: "CANCEL",
                 settings_title: "Settings",
@@ -1635,24 +1429,13 @@
                 evo_max_evolution: "Maximum evolution!",
                 evo_strip_hint: "Unlocked: {n} of 11",
                 evo_max_done: "All 11 cats unlocked!",
-                daily_title: "DAILY BONUS",
-                daily_desc: "Come back every day for a free booster.",
-                daily_ready: "Today's reward is ready!",
-                daily_claimed: "Reward claimed. See you tomorrow!",
-                daily_tomorrow: "Next reward tomorrow.",
-                daily_claim: "CLAIM",
-                daily_close: "CLOSE",
-                daily_day: "Day {n}",
-                daily_reward_broom: "Broom",
-                daily_reward_shake: "Shake",
-                daily_reward_both: "×2 boosters",
-                daily_reward_big: "×2 + bonus",
+
                 collection_title: "COLLECTION",
                 collection_progress: "Unlocked: {n} of 11",
                 collection_locked: "???",
                 collection_close: "CLOSE",
                 collection_open: "COLLECTION",
-                daily_open: "DAILY BONUS"
+
             },
             tr: {
                 score: "Puan",
@@ -1674,19 +1457,18 @@
                 lb_empty: "Veri yok",
                 lb_error: "Veriler yüklenemedi",
                 save: "KURTAR (VİDEO)",
-                undo_title: "Herhangi bir kediyi kaldır (oyunda 1 kez)",
                 target_prompt: "Kaldırmak istediğin kediye dokun",
                 target_empty: "Kaldırılacak kedi yok!",
                 booster_title: "SÜPÜRGE GÜÇLENDİRİCİ",
                 booster_desc: "Sahadan herhangi bir 1 kediyi kaldırmak için kısa bir video izlemek ister misiniz?",
                 booster_watch: "İZLE (REKLAM)",
-                booster_aria: "Herhangi bir kediyi kaldır (oyunda 1 kez)",
+                booster_aria: "Reklamlı süpürge (oyunda 2 kez)",
                 shake_title: "KAVANOZU SALLAMA GÜÇLENDİRİCİ",
-                shake_desc: "Kavanozu nazikçe sallamak için kısa bir video izlemek ister misiniz?",
+                shake_desc: "Kavanozu sallamak için kısa bir video izlemek ister misiniz?",
                 shake_watch: "İZLE (REKLAM)",
-                shake_aria: "Kavanozu salla (oyunda 1 kez)",
+                shake_aria: "Reklamlı sallama (oyunda 1 kez)",
                 shake_empty: "Kavanoz boş — sallanacak bir şey yok!",
-                shake_used: "Sallama güçlendiricisi zaten kullanıldı!",
+                ad_unavailable: "Reklam kullanılamıyor. Daha sonra tekrar dene.",
                 combo_prefix: "x",
                 cancel: "İPTAL",
                 settings_title: "Ayarlar",
@@ -1697,24 +1479,13 @@
                 evo_max_evolution: "Maksimum evrim!",
                 evo_strip_hint: "Açılan tür: {n} / 11",
                 evo_max_done: "11 kedinin tümü açıldı!",
-                daily_title: "GÜNLÜK BONUS",
-                daily_desc: "Her gün gir ve ücretsiz güçlendirici kazan.",
-                daily_ready: "Bugünün ödülü hazır!",
-                daily_claimed: "Ödül alındı. Yarın tekrar gel!",
-                daily_tomorrow: "Sonraki ödül yarın.",
-                daily_claim: "AL",
-                daily_close: "KAPAT",
-                daily_day: "Gün {n}",
-                daily_reward_broom: "Süpürge",
-                daily_reward_shake: "Sallama",
-                daily_reward_both: "×2 güçlendirici",
-                daily_reward_big: "×2 + bonus",
+
                 collection_title: "KOLEKSİYON",
                 collection_progress: "Açılan: {n} / 11",
                 collection_locked: "???",
                 collection_close: "KAPAT",
                 collection_open: "KOLEKSİYON",
-                daily_open: "GÜNLÜK BONUS"
+
             }
         };
 
@@ -1800,8 +1571,8 @@
 
             const undoBtn = document.getElementById('btn-undo-booster');
             if (undoBtn) {
-                undoBtn.title = t.booster_aria || t.undo_title;
-                undoBtn.setAttribute('aria-label', t.booster_aria || t.undo_title);
+                undoBtn.title = t.booster_aria;
+                undoBtn.setAttribute('aria-label', t.booster_aria);
             }
 
             // Патч 4: бустер «Встряхнуть стакан»
@@ -1860,20 +1631,16 @@
             const i18nGoBest = document.getElementById('i18n-go-best');
             if (i18nGoBest) i18nGoBest.innerText = t.go_best;
 
-            // Патч 4.9: локализация меню ежедневного бонуса и галереи коллекции
+            // Галерея коллекции
             const setTxt = (id, val) => {
                 const el = document.getElementById(id);
                 if (el && typeof val === 'string') el.innerText = val;
             };
             setTxt('btn-open-collection', t.collection_open);
-            setTxt('btn-open-daily', t.daily_open);
-            setTxt('i18n-daily-title', t.daily_title);
-            setTxt('i18n-daily-desc', t.daily_desc);
-            setTxt('btn-daily-claim', t.daily_claim);
-            setTxt('i18n-daily-close', t.daily_close);
+
             setTxt('i18n-collection-title', t.collection_title);
             setTxt('i18n-collection-close', t.collection_close);
-            try { refreshBoosterBadges(); } catch (e) {}
+            applyBoosterButtonState();
 
             refreshEvoStripLabels();
 
@@ -1912,7 +1679,7 @@
         let isAdShowing = false;
         // Патч 4.8: in-flight флаги рекламных действий — защита от двойного тапа
         let isBoosterAdInFlight = false;
-        let isShakeAdInFlight = false;
+
         let isRescueAdInFlight = false;
         let isResetAdInFlight = false;
         let hasRevivedThisGame = false;
@@ -1936,191 +1703,6 @@
         // Патч 3: сделал ли игрок хотя бы один бросок в текущей сессии страницы.
         // Защищает живой стакан от перезаписи отложенным облачным сейвом (гонка initPlayer).
         let hasPlayerActedThisSession = false;
-
-        // ===== Патч 4.9: D1/D3 — ежедневный бонус и коллекция =====
-        const DAILY_KEY = 'cats_daily_v1';
-        // 7-дневная цепочка: какие бесплатные бустеры даём в этот день (1..7)
-        const DAILY_REWARDS = [
-            { day: 1, kind: 'broom', key: 'daily_reward_broom' },
-            { day: 2, kind: 'shake', key: 'daily_reward_shake' },
-            { day: 3, kind: 'broom', key: 'daily_reward_broom' },
-            { day: 4, kind: 'shake', key: 'daily_reward_shake' },
-            { day: 5, kind: 'both',  key: 'daily_reward_both' },
-            { day: 6, kind: 'both',  key: 'daily_reward_both' },
-            { day: 7, kind: 'both',  key: 'daily_reward_big' }
-        ];
-        let dailyState = { lastClaimDate: '', streak: 0 };
-        let freeBroomCharges = 0;   // бесплатные бустеры «в запасе» с ежедневной награды
-        let freeShakeCharges = 0;
-        let dailyRewardReady = false;
-        let isDailyClaimBusy = false;
-
-        function todayDateStr() {
-            const d = new Date();
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
-        }
-
-        function parseDateStr(s) {
-            if (!s || typeof s !== 'string') return null;
-            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-            if (!m) return null;
-            const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-            return isNaN(d.getTime()) ? null : d;
-        }
-
-        // Разница в целых днях между датой-строкой и сегодняшним днём (сегодня = 0, вчера = 1)
-        function daysSinceDateStr(s) {
-            const then = parseDateStr(s);
-            if (!then) return -1;
-            const now = new Date();
-            const a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const b = new Date(then.getFullYear(), then.getMonth(), then.getDate());
-            return Math.round((a - b) / 86400000);
-        }
-
-        function readLocalDaily() {
-            try {
-                const raw = localStorage.getItem(DAILY_KEY);
-                if (!raw) return null;
-                const obj = JSON.parse(raw);
-                if (!obj || typeof obj !== 'object') return null;
-                const streak = Number.isInteger(obj.streak) ? Math.max(0, Math.min(7, obj.streak)) : 0;
-                const last = typeof obj.lastClaimDate === 'string' ? obj.lastClaimDate : '';
-                return { lastClaimDate: last, streak: streak };
-            } catch (e) { return null; }
-        }
-
-        function writeLocalDaily() {
-            try {
-                localStorage.setItem(DAILY_KEY, JSON.stringify({ lastClaimDate: dailyState.lastClaimDate, streak: dailyState.streak }));
-            } catch (e) {}
-        }
-
-        // Нормализует состояние цепочки под текущую реальную дату
-        function refreshDailyAvailability() {
-            const diff = daysSinceDateStr(dailyState.lastClaimDate);
-            if (diff === 0) {
-                dailyRewardReady = false;                 // уже забрали сегодня
-            } else if (diff > 1 || diff < 0) {
-                // давно не заходили или первый заход — цепочка стартует заново
-                if (diff > 1) { dailyState.streak = 0; }
-                dailyRewardReady = true;
-            } else {
-                dailyRewardReady = true;                  // заходили вчера — продолжаем цепочку
-            }
-            return dailyRewardReady;
-        }
-
-        // Какой по счёту день показывать в сетке: если сегодня уже забрано — текущий, иначе следующий
-        function currentDailyDayNumber() {
-            const diff = daysSinceDateStr(dailyState.lastClaimDate);
-            if (diff === 0) return Math.max(1, Math.min(7, dailyState.streak || 1));
-            if (diff === 1) return Math.max(1, Math.min(7, (dailyState.streak || 0) + 1));
-            return 1;
-        }
-
-        function renderDailyGrid() {
-            const grid = document.getElementById('daily-grid');
-            const t = translations[currentLang] || translations.ru;
-            if (!grid) return;
-            const dayNum = currentDailyDayNumber();
-            const claimedToday = !dailyRewardReady;
-            let html = '';
-            for (let i = 0; i < DAILY_REWARDS.length; i++) {
-                const item = DAILY_REWARDS[i];
-                const isCurrent = (item.day === dayNum);
-                const isDone = claimedToday ? (item.day <= dayNum) : (item.day < dayNum);
-                const cls = 'daily-cell'
-                    + (isCurrent ? ' current today' : '')
-                    + (isDone ? ' done' : '')
-                    + (item.day === 7 ? ' big' : '');
-                html += `<div class="${cls}">`
-                    + `<span class="daily-cell-day">${t.daily_day.replace('{n}', item.day)}</span>`
-                    + `<span class="daily-cell-icon daily-cell-ico" aria-hidden="true">${item.kind === 'shake' ? '🌀' : (item.kind === 'both' ? '🧹🌀' : '🧹')}</span>`
-                    + `<span class="daily-cell-label">${t[item.key] || ''}</span>`
-                    + `</div>`;
-            }
-            grid.innerHTML = html;
-        }
-
-        function updateDailyButtonState() {
-            const statusEl = document.getElementById('daily-status');
-            const claimBtn = document.getElementById('btn-daily-claim');
-            const t = translations[currentLang] || translations.ru;
-            if (statusEl) {
-                statusEl.innerText = dailyRewardReady ? t.daily_ready : t.daily_tomorrow;
-            }
-            if (claimBtn) {
-                claimBtn.disabled = !dailyRewardReady || isDailyClaimBusy;
-                claimBtn.classList.toggle('disabled', !dailyRewardReady || isDailyClaimBusy);
-            }
-            // Патч 4.9: зелёная точка на шестерёнке — подсказка, что награда ждёт
-            const dot = document.getElementById('daily-dot');
-            if (dot) dot.classList.toggle('show', !!dailyRewardReady);
-        }
-
-        function openDailyModal(event) {
-            if (event) event.stopPropagation();
-            if (isGameOver) return;
-            // Затемнение — модалка поверх игры, пауза как у остальных меню
-            refreshDailyAvailability();
-            renderDailyGrid();
-            updateDailyButtonState();
-            const modal = document.getElementById('daily-modal');
-            if (modal) modal.style.display = 'flex';
-            syncPauseState();
-        }
-
-        function closeDailyModal(event) {
-            if (event) event.stopPropagation();
-            const modal = document.getElementById('daily-modal');
-            if (modal) modal.style.display = 'none';
-            // Возвращаем игру только если поверх не открыто другое меню и не идёт реклама
-            // Патч 4.11: единый гейт паузы (учитывает рекламу, платформу, фокус и другие модалки)
-            syncPauseState();
-        }
-
-        function claimDailyReward(event) {
-            if (event) event.stopPropagation();
-            if (isDailyClaimBusy) return;
-            refreshDailyAvailability();
-            if (!dailyRewardReady) { updateDailyButtonState(); return; }
-
-            const diff = daysSinceDateStr(dailyState.lastClaimDate);
-            if (diff === 1) {
-                dailyState.streak = Math.min(7, (dailyState.streak || 0) + 1);
-            } else {
-                dailyState.streak = 1;
-            }
-            const dayNum = Math.max(1, Math.min(7, dailyState.streak));
-            const reward = DAILY_REWARDS[dayNum - 1] || DAILY_REWARDS[0];
-            const t = translations[currentLang] || translations.ru;
-
-            isDailyClaimBusy = true;
-            if (reward.kind === 'broom' || reward.kind === 'both') freeBroomCharges = Math.min(3, freeBroomCharges + 1);
-            if (reward.kind === 'shake' || reward.kind === 'both') freeShakeCharges = Math.min(3, freeShakeCharges + 1);
-
-            dailyState.lastClaimDate = todayDateStr();
-            writeLocalDaily();
-            writeLocalCharges();
-            refreshDailyAvailability();
-            refreshBoosterBadges();
-            updateDailyButtonState();
-            savePlayerData();
-            scheduleCloudSave();
-            isDailyClaimBusy = false;
-
-            renderDailyGrid();
-            updateDailyButtonState();
-            // Показываем в статусе, что именно начислено
-            const statusEl = document.getElementById('daily-status');
-            if (statusEl) {
-                statusEl.innerText = t.daily_claimed + ' ' + (t[reward.key] || '');
-            }
-        }
 
         // ---------- Коллекция: галерея открытых видов и силуэтов ----------
         function renderCollectionGrid() {
@@ -2339,7 +1921,8 @@
                 score: currentScore,
                 nextCat: nextCatLevel,
                 hasRevived: !!hasRevivedThisGame,
-                hasUsedBooster: !!hasUsedBoosterThisGame,
+                broomUses,
+                hasUsedBooster: broomUses > 0,
                 hasUsedShake: !!hasUsedShakeThisGame,
                 cats: cats
             };
@@ -2349,7 +1932,7 @@
             // На Game Over / после очистки поле не сохраняем как «активную партию»
             if (isGameOver) return;
             const state = serializeFieldState();
-            if (!state || !state.cats || state.cats.length === 0) return;
+            if (!hasActiveRound(state)) return;
             try {
                 localStorage.setItem(FIELD_STATE_KEY, JSON.stringify(state));
             } catch (e) {}
@@ -2369,7 +1952,8 @@
 
         function buildFieldSignature(state) {
             if (!state || !state.cats) return '';
-            let sig = state.score + '|' + state.nextCat + '|' + state.cats.length;
+            let sig = state.score + '|' + state.nextCat + '|' + state.cats.length
+                + '|' + state.broomUses + '|' + state.hasUsedShake;
             for (let i = 0; i < state.cats.length; i++) {
                 const c = state.cats[i];
                 sig += '|' + c.l + ',' + Math.round(c.x / 4) + ',' + Math.round(c.y / 4);
@@ -2389,7 +1973,7 @@
             if (now - lastFieldAutosaveTime < FIELD_AUTOSAVE_INTERVAL) return;
             lastFieldAutosaveTime = now;
             const state = serializeFieldState();
-            if (!state || !state.cats || state.cats.length === 0) return;
+            if (!hasActiveRound(state)) return;
             const sig = buildFieldSignature(state);
             if (sig === lastFieldSignature) return;
             lastFieldSignature = sig;
@@ -2405,13 +1989,17 @@
             } catch (e) {}
         }
 
-        // Валидация сейва поля: версия, непустой массив котов разумного размера,
-        // уровни 0..10 и координаты внутри границ стакана.
+        // Даже после удаления последнего кота счёт и лимиты принадлежат этой партии.
+        function hasActiveRound(state) {
+            return state && (state.cats.length || state.score || state.broomUses || state.hasUsedShake);
+        }
+
         function isValidFieldState(st) {
             if (!st || typeof st !== 'object') return false;
             if (st.v !== FIELD_STATE_VERSION) return false;
             if (!Array.isArray(st.cats)) return false;
-            if (st.cats.length < 1 || st.cats.length > 80) return false;
+            if (st.cats.length > 80 || !hasActiveRound(st)) return false;
+            if (!Number.isFinite(st.score) || st.score < 0) return false;
             for (let i = 0; i < st.cats.length; i++) {
                 const c = st.cats[i];
                 if (!c || typeof c !== 'object') return false;
@@ -2422,7 +2010,6 @@
                 if (x < -20 || x > GAME_WIDTH + 20) return false;
                 if (y < -300 || y > GAME_HEIGHT + 40) return false;
                 if (c.a !== undefined && !isFinite(Number(c.a))) return false;
-                if (typeof st.score !== 'number' || !isFinite(st.score) || st.score < 0) return false;
             }
             return true;
         }
@@ -2448,7 +2035,7 @@
             const existing = Composite.allBodies(engine.world).filter(b => !b.isStatic);
             if (existing.length) Composite.remove(engine.world, existing);
 
-            const now = Date.now();
+            const now = gameTime();
             for (let i = 0; i < st.cats.length; i++) {
                 const c = st.cats[i];
                 const body = createCatBody(c.x, c.y, c.l, false, Number(c.a) || 0);
@@ -2464,8 +2051,10 @@
                 nextCatLevel = st.nextCat;
             }
             hasRevivedThisGame = !!st.hasRevived;
-            hasUsedBoosterThisGame = !!st.hasUsedBooster;
-            // Патч 4: обратная совместимость — у старых сейвов поля нет
+            // В v1 был только флаг единственного использованного просмотра.
+            broomUses = Number.isInteger(st.broomUses)
+                ? Math.max(0, Math.min(BROOM_LIMIT, st.broomUses))
+                : (st.hasUsedBooster ? 1 : 0);
             hasUsedShakeThisGame = !!st.hasUsedShake;
             isWarningActive = false;
             warningStartTime = 0;
@@ -2525,75 +2114,6 @@
             } catch (e) { return null; }
         }
 
-        // Патч 4.9: локальный фолбэк бесплатных зарядов бустеров (выдаются за ежедневную цепочку).
-        const CHARGES_KEY = 'cats_free_charges_v1';
-        function readLocalCharges() {
-            try {
-                const raw = localStorage.getItem(CHARGES_KEY);
-                if (!raw) return;
-                const obj = JSON.parse(raw);
-                if (!obj || typeof obj !== 'object') return;
-                if (typeof obj.broom === 'number' && isFinite(obj.broom)) {
-                    freeBroomCharges = Math.max(0, Math.min(3, Math.floor(obj.broom)));
-                }
-                if (typeof obj.shake === 'number' && isFinite(obj.shake)) {
-                    freeShakeCharges = Math.max(0, Math.min(3, Math.floor(obj.shake)));
-                }
-            } catch (e) {}
-        }
-
-        function writeLocalCharges() {
-            try {
-                localStorage.setItem(CHARGES_KEY, JSON.stringify({
-                    broom: freeBroomCharges,
-                    shake: freeShakeCharges
-                }));
-            } catch (e) {}
-        }
-
-        function readLocalDailyState() {
-            const local = readLocalDaily();
-            if (!local) return;
-            // Локальный сейв НЕ перетирает уже слитое облачное состояние с более свежей датой
-            const localDate = local.lastClaimDate || '';
-            const currentDate = dailyState.lastClaimDate || '';
-            if (localDate > currentDate) {
-                dailyState.lastClaimDate = localDate;
-                dailyState.streak = local.streak || 0;
-            } else if (localDate === currentDate) {
-                dailyState.streak = Math.max(dailyState.streak || 0, local.streak || 0);
-            }
-        }
-
-        // Патч 4.14: SVG-иконка подарка удалена из рендера бейджей.
-        // Причина: при наличии бонусных зарядов (например, 1/1 от ежедневной награды)
-        // у Метёлки показывался мелкий подарок вместо честного счётчика X/Y,
-        // из-за чего её бейдж выглядел иначе, чем у Встряски.
-        // Теперь оба бустера рендерят только текстовый счётчик в едином формате.
-
-        // Единый расчёт зарядов бустера (используется и рендером бейджа, и логикой нажатия).
-        //   inGame — партийный заряд (1, пока бустер в этой партии не потрачен);
-        //   free   — бонусные заряды из ежедневной награды / сейва (localStorage + облако).
-        // Счётчик на кнопке = «доступно/всего»: 1/1 на старте, 0/1 после траты,
-        // 2/2 при одном бонусном заряде, 1/2 после траты одного из двух.
-        function boosterChargeState(usedThisGame, freeCharges) {
-            const bonus = Math.max(0, Math.min(3, Math.floor(Number(freeCharges) || 0)));
-            const inGame = usedThisGame ? 0 : 1;
-            const avail = bonus + inGame;
-            const total = Math.max(avail, bonus + 1);
-            return { avail: avail, total: total, bonus: bonus };
-        }
-
-        // Единый рендер бейджа зарядов: ВСЕГДА текстовый счётчик X/Y, без иконок.
-        function setChargeBadge(el, avail, total, hasBonus) {
-            if (!el) return;
-            const a = Math.max(0, Math.floor(Number(avail) || 0));
-            const t = Math.max(a, Math.floor(Number(total) || 0), 1);
-            const txt = a + '/' + t;
-            if (el.textContent !== txt) el.textContent = txt;
-            el.classList.toggle('free', !!hasBonus);
-        }
-
         // Патч 4.14: ступенчатое ужатие кегля счёта на 6+ знаках (через атрибут data-len,
         // значения кеглей живут в CSS рядом с #score-val).
         function setScoreText(el, value) {
@@ -2615,63 +2135,20 @@
             else el.removeAttribute('data-len');
         }
 
-        // Обновляет бейджи бустеров с учётом бесплатных зарядов.
-        // Патч 4.14: единственный источник истины — applyBoosterButtonState(),
-        // поэтому счётчик на кнопке и флаг disabled никогда не расходятся.
-        function refreshBoosterBadges() {
-            try { applyBoosterButtonState(); } catch (e) {}
+        const BROOM_LIMIT = 2;
+
+        function updateBoosterButton(buttonId, badgeId, remaining, total) {
+            const button = document.getElementById(buttonId);
+            const badge = document.getElementById(badgeId);
+            badge.querySelector('.badge-num').textContent = remaining + '/' + total;
+            badge.classList.toggle('used', remaining === 0);
+            button.disabled = remaining === 0;
+            button.classList.toggle('disabled', button.disabled);
         }
 
-        // Списывает бесплатный заряд бустера (если есть). Возвращает true, если списали.
-        function consumeFreeCharge(kind) {
-            if (kind === 'broom' && freeBroomCharges > 0) {
-                freeBroomCharges--;
-                writeLocalCharges();
-                savePlayerData();
-                scheduleCloudSave();
-                refreshBoosterBadges();
-                return true;
-            }
-            if (kind === 'shake' && freeShakeCharges > 0) {
-                freeShakeCharges--;
-                writeLocalCharges();
-                savePlayerData();
-                scheduleCloudSave();
-                refreshBoosterBadges();
-                return true;
-            }
-            return false;
-        }
-
-        // Патч 4.14: единое состояние обоих бустеров. Бейдж — честный X/Y без подарка,
-        // состояние «за рекламу» (серый бейдж 0/1 + disabled) только когда зарядов реально нет.
         function applyBoosterButtonState() {
-            try {
-                const pairs = [
-                    {
-                        badge: document.getElementById('booster-badge-count'),
-                        btn: document.getElementById('btn-undo-booster'),
-                        used: !!hasUsedBoosterThisGame,
-                        free: freeBroomCharges
-                    },
-                    {
-                        badge: document.getElementById('shake-badge-count'),
-                        btn: document.getElementById('btn-shake-booster'),
-                        used: !!hasUsedShakeThisGame,
-                        free: freeShakeCharges
-                    }
-                ];
-                for (let i = 0; i < pairs.length; i++) {
-                    const p = pairs[i];
-                    const st = boosterChargeState(p.used, p.free);
-                    if (p.badge) {
-                        setChargeBadge(p.badge, st.avail, st.total, st.bonus > 0);
-                        // «used» = доступных зарядов нет вообще (только реклама)
-                        p.badge.classList.toggle('used', st.avail <= 0);
-                    }
-                    if (p.btn) p.btn.classList.toggle('disabled', st.avail <= 0);
-                }
-            } catch (e) {}
+            updateBoosterButton('btn-undo-booster', 'booster-badge-count', BROOM_LIMIT - broomUses, BROOM_LIMIT);
+            updateBoosterButton('btn-shake-booster', 'shake-badge-count', hasUsedShakeThisGame ? 0 : 1, 1);
         }
         // Флаг isGameplayActive защищает от двойного start/stop (focus + visibilitychange и т.п.)
         function notifyGameplayStart() {
@@ -2859,7 +2336,7 @@
                 return !!el && el.style.display === 'flex';
             };
             if (shown('collection-modal')) { e.preventDefault(); closeCollectionModal(); return; }
-            if (shown('daily-modal')) { e.preventDefault(); closeDailyModal(); return; }
+
             if (shown('shake-modal')) { e.preventDefault(); closeShakeModal(); return; }
             if (shown('booster-modal')) { e.preventDefault(); closeBoosterModal(); return; }
             if (shown('leaderboard-modal')) { e.preventDefault(); closeLeaderboard(); return; }
@@ -2885,22 +2362,20 @@
 
         APP_DPR = computeAppDpr(1);
         
-        // Патч 4.3: renderScale/offsetX/offsetY откалиброваны Pillow по альфа-каналу
-        // (alpha >= 128): renderScale = 1.02 * imgHeight / D_eq, где D_eq = 2*sqrt(area/pi) —
-        // эквивалентный диаметр круглого туловища (уши/хвост его не искажают).
-        // offsetX = 0.5 - cx/imgWidth, offsetY = 0.5 - cy/imgHeight — поправка центра масс.
+        // Окружность по 720 лучам контура alpha >= 128 с отсечением выбросов (уши).
+        // drawScale = H / (2R), offset = 0.5 - центр / размер кадра.
         const CAT_LEVELS = [
-            { level: 0, imgSrc: './assets/cat1.webp?v=412', radius: 22, color: '#FFC0CB', points: 0, img: null, renderScale: 1.242, offsetX: 0.0020, offsetY: 0.0023 },
-            { level: 1, imgSrc: './assets/cat2.webp?v=412', radius: 26, color: '#FFD700', points: 10, img: null, renderScale: 1.231, offsetX: 0.0013, offsetY: -0.0202 },
-            { level: 2, imgSrc: './assets/cat3.webp?v=412', radius: 30, color: '#FFA07A', points: 30, img: null, renderScale: 1.257, offsetX: 0.0023, offsetY: -0.0083 },
-            { level: 3, imgSrc: './assets/cat4.webp?v=412', radius: 36, color: '#98FB98', points: 60, img: null, renderScale: 1.253, offsetX: -0.0001, offsetY: -0.0097 },
-            { level: 4, imgSrc: './assets/cat5.webp?v=412', radius: 43, color: '#20B2AA', points: 100, img: null, renderScale: 1.254, offsetX: 0.0001, offsetY: -0.0097 },
-            { level: 5, imgSrc: './assets/cat6.webp?v=412', radius: 51, color: '#87CEFA', points: 150, img: null, renderScale: 1.197, offsetX: 0.0015, offsetY: -0.0022 },
-            { level: 6, imgSrc: './assets/cat7.webp?v=412', radius: 58, color: '#9370DB', points: 210, img: null, renderScale: 1.080, offsetX: 0.0008, offsetY: -0.0003 },
-            { level: 7, imgSrc: './assets/cat8.webp?v=412', radius: 66, color: '#DDA0DD', points: 280, img: null, renderScale: 1.079, offsetX: 0.0008, offsetY: 0.0002 },
-            { level: 8, imgSrc: './assets/cat9.webp?v=412', radius: 75, color: '#F08080', points: 360, img: null, renderScale: 1.200, offsetX: 0.0006, offsetY: -0.0022 },
-            { level: 9, imgSrc: './assets/cat10.webp?v=412', radius: 84, color: '#FF69B4', points: 450, img: null, renderScale: 1.199, offsetX: 0.0005, offsetY: -0.0078 },
-            { level: 10, imgSrc: './assets/cat11.webp?v=412', radius: 94, color: '#FF4500', points: 550, img: null, renderScale: 1.066, offsetX: 0.0003, offsetY: 0.0004 }
+            { level: 0, imgSrc: './assets/cat1.webp?v=412', radius: 21, color: '#FFC0CB', points: 0, img: null, drawScale: 1.22159, offsetX: 0.00049, offsetY: -0.00125 },
+            { level: 1, imgSrc: './assets/cat2.webp?v=412', radius: 25, color: '#FFD700', points: 10, img: null, drawScale: 1.20941, offsetX: -0.00067, offsetY: -0.02370 },
+            { level: 2, imgSrc: './assets/cat3.webp?v=412', radius: 29, color: '#FFA07A', points: 30, img: null, drawScale: 1.23825, offsetX: 0.00122, offsetY: -0.01334 },
+            { level: 3, imgSrc: './assets/cat4.webp?v=412', radius: 35, color: '#98FB98', points: 60, img: null, drawScale: 1.23560, offsetX: 0.00019, offsetY: -0.01448 },
+            { level: 4, imgSrc: './assets/cat5.webp?v=412', radius: 41, color: '#20B2AA', points: 100, img: null, drawScale: 1.23646, offsetX: 0.00030, offsetY: -0.01451 },
+            { level: 5, imgSrc: './assets/cat6.webp?v=412', radius: 46, color: '#87CEFA', points: 150, img: null, drawScale: 1.17467, offsetX: 0.00033, offsetY: -0.00440 },
+            { level: 6, imgSrc: './assets/cat7.webp?v=412', radius: 53, color: '#9370DB', points: 210, img: null, drawScale: 1.06053, offsetX: -0.00054, offsetY: -0.00263 },
+            { level: 7, imgSrc: './assets/cat8.webp?v=412', radius: 61, color: '#DDA0DD', points: 280, img: null, drawScale: 1.05925, offsetX: -0.00056, offsetY: -0.00209 },
+            { level: 8, imgSrc: './assets/cat9.webp?v=412', radius: 69, color: '#F08080', points: 360, img: null, drawScale: 1.17738, offsetX: -0.00015, offsetY: -0.00364 },
+            { level: 9, imgSrc: './assets/cat10.webp?v=412', radius: 78, color: '#FF69B4', points: 450, img: null, drawScale: 1.17650, offsetX: -0.00024, offsetY: -0.00923 },
+            { level: 10, imgSrc: './assets/cat11.webp?v=412', radius: 87, color: '#FF4500', points: 550, img: null, drawScale: 1.04489, offsetX: -0.00067, offsetY: -0.00073 }
         ];
 
         const mergeScores = [0, 10, 30, 60, 100, 150, 210, 280, 360, 450, 550];
@@ -2937,20 +2412,19 @@
         const GAME_FIXED_STEP = 1000 / 60;
         let warningElapsedMs = 0;
         let lastInputX = GAME_WIDTH / 2;
-        let mergeAnimations = [];
-        let floatingTexts = [];   // Патч 4: всплывающие очки/комбо на Canvas
+        const mergeAnimations = [];
+        const floatingTexts = [];   // Патч 4: всплывающие очки/комбо на Canvas
 
         let comboCount = 0;
-        let lastMergeTime = 0;
+        let lastMergeTime = -1000;
         let isTargetModeActive = false;
         let targetRemovalsLeft = 3;
-        let hasUsedBoosterThisGame = false;
+        let broomUses = 0;
         let hasUsedShakeThisGame = false;   // Патч 4: бустер «Встряхнуть стакан»
-        let isShakeModalOpen = false;
+
         let isShaking = false;              // Патч 4: идёт анимация встряски
         let shakeStartTime = 0;
-        let shakeEndTime = 0;
-        let shakeNextImpulseTime = 0;
+
         let animationFrameId = null;
 
         // Патч 4.8: если AudioContext недоступен (или конструктор бросает), игра работает без звука
@@ -3302,20 +2776,15 @@
                 animationFrameId = requestAnimationFrame(gameLoop);
                 
                 if (!isGameOver && !isPaused) {
-                    let frameTime = currentTime - lastTime;
-                    if (frameTime > 120) frameTime = 120; // Защита от долгого переключения вкладок
-                    
-                    accumulator += frameTime;
-                    // Патч 4.11 (P1-1): сколько игрового времени реально прошло в физике за кадр
-                    let physicsMsThisFrame = 0;
-                    while (accumulator >= FIXED_STEP) {
-                        Engine.update(engine, FIXED_STEP);
+                    accumulator += Math.max(0, Math.min(50, currentTime - lastTime));
+                    while (accumulator >= FIXED_STEP && !isGameOver && !isPaused) {
                         accumulator -= FIXED_STEP;
-                        physicsMsThisFrame += FIXED_STEP;
+                        updateShakeField(gameTime());
+                        Engine.update(engine, FIXED_STEP);
+                        mergeTouchingCircles();
+                        updateGameLogic(FIXED_STEP);
                     }
 
-                    updateGameLogic(physicsMsThisFrame);
-                    // Патч 3: троттлинг записи сейва поля (localStorage + облако раз в 5-10 сек)
                     tickFieldStateAutosave();
                 }
                 lastTime = currentTime;
@@ -3437,7 +2906,7 @@
                     return;
                 }
                 
-                if (!activeDropper || !canDrop) return;
+                if (!activeDropper || !canDrop || isShaking) return;
 
                 // Патч 4.11 (P2-2 / P2-9): отпускание ВТОРОГО пальца не роняет кота.
                 // Бросаем только когда на экране снят последний палец, а touchcancel
@@ -3460,7 +2929,7 @@
                 
                 playSound('drop', 1.0); 
                 
-                activeDropper.createdAt = Date.now();
+                activeDropper.createdAt = gameTime();
                 activeDropper = null;
                 // Патч 3: игрок начал партию — облачный сейв поля больше не имеет права
                 // перезаписывать живой стакан (см. initPlayer).
@@ -3512,17 +2981,20 @@
             }
         }
 
+        // Накопленные вероятности T1…T5. Пока на поле есть T10 или T11,
+        // ускоряем набор второй вершины. После схлопывания снова смотрим на поле.
+        const SPAWN_NORMAL = [0.28, 0.54, 0.76, 0.91];
+        const SPAWN_LATE = [0.01, 0.02, 0.03, 0.07];
+
         function rollNextCat() {
+            const thresholds = getHighestCatOnField() >= 9 ? SPAWN_LATE : SPAWN_NORMAL;
             const rand = Math.random();
-            if (rand < 0.4) nextCatLevel = 0;      
-            else if (rand < 0.7) nextCatLevel = 1; 
-            else if (rand < 0.9) nextCatLevel = 2; 
-            else if (rand < 0.97) nextCatLevel = 3;
-            else nextCatLevel = 4;                 
+            nextCatLevel = 0;
+            while (nextCatLevel < thresholds.length && rand >= thresholds[nextCatLevel]) nextCatLevel++;
 
             const imgEl = document.getElementById('next-item-img');
             if (imgEl) imgEl.src = CAT_LEVELS[nextCatLevel].imgSrc;
-
+            nextPopAt = gameTime();
             // Патч 3: базовые уровни 0..3 открываются молча, как только выпадают игроку
             if (nextCatLevel >= 0 && nextCatLevel <= 3) {
                 markCatDiscovered(nextCatLevel, { silent: true });
@@ -3590,15 +3062,16 @@
                 label: levelIndex.toString(),
                 angle: customAngle,
                 restitution: 0.0,      
-                friction: 0.45,         
+                friction: 0.45,
+                density: 0.001,
                 frictionStatic: 1.0,   
                 frictionAir: 0.01,    // Плавное падение без резких рывков
                 slop: 0.02,            
                 render: { visible: false }
             });
             
-            Matter.Body.setMass(body, 10);
-            body.createdAt = Date.now(); 
+
+            body.createdAt = gameTime();
             body.hasCollided = false;
 
             // ===== Патч 4: визуальная желеобразная деформация (только слой рендера) =====
@@ -3606,18 +3079,18 @@
             body.jiggle = 0;          // текущая деформация (доля, + = сжатие по оси)
             body.jiggleVel = 0;       // скорость пружины
             body.jiggleAngle = 0;     // ось контакта, радианы
-            body.weightSquish = 0;    // плавное приплющивание под весом (0..0.085)
+
             return body;
         }
 
         // ===== Патч 4.1: пружина «водяного шарика» для тел котов =====
         // Настраиваемые константы осциллятора (жёсткость/демпфирование/порог)
         const JIGGLE_STIFFNESS = 340;      // жёсткость пружины
-        const JIGGLE_DAMPING = 22;         // демпфирование (затухание)
+        const JIGGLE_DAMPING = 19;         // затухание после удара
         const JIGGLE_EPS = 0.001;          // порог обнуления микрозначений
         const JIGGLE_MIN_SPEED = 1.6;      // ниже этой скорости удара пружину не дёргаем
         const JIGGLE_MAX = 0.11;           // ограничение амплитуды деформации
-        const WEIGHT_SQUISH_MAX = 0.045;   // максимальное приплющивание под весом (4.5%)
+
         const JIGGLE_COOLDOWN_MS = 100;    // минимальный интервал между импульсами одному телу
         const JIGGLE_VEL_MAX = 5.5;        // кап скорости пружины от удара
         const JIGGLE_VEL_MERGE_MAX = 4.0;  // кап скорости пружины от волны слияния
@@ -3631,7 +3104,7 @@
         // стен и пола body.position лежит далеко от поверхности.
         function applyCollisionJiggle(bodyA, bodyB, pair) {
             if (!bodyA || !bodyB) return;
-            const now = Date.now();
+            const now = gameTime();
 
             // Нормаль по центрам тел — нужна только для оценки относительной скорости удара
             let nx = bodyB.position.x - bodyA.position.x;
@@ -3667,7 +3140,7 @@
             // Сила импульса пересчитана под новую жёсткость пружины (340):
             // пружина плавно отрабатывает удар, а не влипает каждый раз в потолок JIGGLE_MAX
             const strength = Math.min(1, Math.max(0, relSpeed / 10));
-            const targetAmp = 0.045 + 0.065 * strength;
+            const targetAmp = 0.11 * strength;
 
             const kick = (body) => {
                 if (!isCatBody(body)) return;
@@ -3696,9 +3169,9 @@
         function applyMergeJiggle(newCat, midX, midY, newRadius) {
             if (isCatBody(newCat)) {
                 newCat.jiggle = 0;
-                newCat.jiggleVel = 3.2;          // упругий «поп» под жёсткость 340
+                newCat.jiggleVel = 4.1;
                 newCat.jiggleAngle = -Math.PI / 2; // вертикальное сжатие-растяжение
-                newCat._lastJiggleAt = Date.now();
+                newCat._lastJiggleAt = gameTime();
             }
             const bodies = Composite.allBodies(engine.world);
             const maxDist = newRadius * 2.5;
@@ -3719,135 +3192,139 @@
         }
 
         function setupCollisions() {
-            Events.on(engine, 'collisionStart', function(event) {
-                if (isGameOver) return;
-                
-                const pairs = event.pairs;
-                const bodiesToRemove = [];
-                const now = Date.now();
-
-                for (let i = 0; i < pairs.length; i++) {
-                    const bodyA = pairs[i].bodyA;
-                    const bodyB = pairs[i].bodyB;
-
-                    if (!bodyA.isStatic) bodyA.hasCollided = true;
-                    if (!bodyB.isStatic) bodyB.hasCollided = true;
-
-                    // Патч 4: передаём импульс удара в визуальную пружину (по нормали контакта)
-                    applyCollisionJiggle(bodyA, bodyB, pairs[i]);
-
-                    if (bodyA.isStatic || bodyB.isStatic) continue;
-                    
-                    if (bodyA.label === bodyB.label && !isNaN(parseInt(bodyA.label))) {
-                        const level = parseInt(bodyA.label);
-                        if (bodiesToRemove.includes(bodyA) || bodiesToRemove.includes(bodyB)) continue;
-
-                        const midX = (bodyA.position.x + bodyB.position.x) / 2;
-                        const midY = (bodyA.position.y + bodyB.position.y) / 2;
-
-                        bodiesToRemove.push(bodyA, bodyB);
-
-                        const mergeAngle = Math.random() > 0.5 ? bodyA.angle : bodyB.angle;
-                        const mergeAngularVelocity = (bodyA.angularVelocity + bodyB.angularVelocity) / 2;
-
-                        if (level < CAT_LEVELS.length - 1) {
-                            const newLevel = level + 1;
-                            const gainedPoints = mergeScores[newLevel] || 0;
-
-                            if (now - lastMergeTime < 1000) {
-                                comboCount++;
-                            } else {
-                                comboCount = 0;
-                            }
-                            lastMergeTime = now;
-
-                            const currentPitch = Math.min(1.0 + (comboCount * 0.15), 2.2);
-
-                            if (newLevel === CAT_LEVELS.length - 1) {
-                                playSound('victory');
-                            } else {
-                                playSound('merge', 1.0, currentPitch);
-                            }
-
-                            // Патч 2: новый кот создаётся СРАЗУ в этом же тике (без 150-мс паузы),
-                            // чтобы соседи не успевали сместиться и не получали выталкивающий «пинок».
-                            // Патч 4.11 (P2-12): центр нового кота зажимается в границы стакана,
-                            // чтобы слияние у боковой стенки не рождало тело «в стене»
-                            const newRadius = CAT_LEVELS[newLevel].radius;
-                            const clampedMidX = Math.max(newRadius + 1, Math.min(midX, GAME_WIDTH - newRadius - 1));
-                            const newCat = createCatBody(clampedMidX, midY, newLevel, false, mergeAngle);
-                            newCat.isMergeResult = true;
-                            newCat.createdAt = now;
-                            if (mergeAngularVelocity) {
-                                Matter.Body.setAngularVelocity(newCat, mergeAngularVelocity);
-                            }
-                            Composite.add(engine.world, newCat);
-                            // Патч 4: упругий «поп» новому коту + волна колебаний по куче
-                            applyMergeJiggle(newCat, midX, midY, CAT_LEVELS[newLevel].radius);
-                            // Патч 3: фиксируем открытие нового вида (тост + полоса эволюции)
-                            markCatDiscovered(newLevel);
-
-                            updateScore(gainedPoints);
-                            // Патч 4: всплывающие очки и бейдж комбо прямо на Canvas
-                            const comboPrefix = (translations[currentLang] && translations[currentLang].combo_prefix) || 'x';
-                            if (gainedPoints > 0) {
-                                spawnFloatingText(midX, midY - 12, '+' + gainedPoints, false);
-                            }
-                            if (comboCount >= 1) {
-                                spawnFloatingText(midX, midY - 40, comboPrefix + (comboCount + 1), true);
-                            }
-                            createMergeExplosion(midX, midY, newLevel === CAT_LEVELS.length - 1);
-
-                            // Короткая визуальная анимация слияния (два старых спрайта сходятся в центр)
-                            mergeAnimations.push({
-                                level: level,
-                                newLevel: newLevel,
-                                points: 0,
-                                x1: bodyA.position.x, y1: bodyA.position.y, angle1: bodyA.angle,
-                                x2: bodyB.position.x, y2: bodyB.position.y, angle2: bodyB.angle,
-                                midX: midX, midY: midY,
-                                targetAngle: mergeAngle,
-                                targetAngularVelocity: mergeAngularVelocity,
-                                startTime: now,
-                                duration: 150
-                            });
-                        } else {
-                            playSound('victory');
-                            updateScore(2000);
-                            // Патч 4.11: слияние сбрасывает отсчёт «3..2..1» (как и раньше), теперь с аккумулятором
-                            isWarningActive = false;
-                            warningElapsedMs = 0;
-                            warningStartTime = 0;
-                            const wElMax = document.getElementById('warning-screen');
-                            if (wElMax) wElMax.style.display = 'none';
-                            createMergeExplosion(midX, midY, true);
-                            mergeAnimations.push({
-                                level: level,
-                                newLevel: null,
-                                points: 0,
-                                isMax: true,
-                                x1: bodyA.position.x, y1: bodyA.position.y, angle1: bodyA.angle,
-                                x2: bodyB.position.x, y2: bodyB.position.y, angle2: bodyB.angle,
-                                midX: midX, midY: midY,
-                                startTime: now,
-                                duration: 150
-                            });
-                        }
-                    }
-                }
-
-                if (bodiesToRemove.length > 0) {
-                    Composite.remove(engine.world, bodiesToRemove);
-                }
-            });
+            Events.on(engine, 'collisionStart', handleCatContacts);
         }
 
-        // ===== Патч 4: всплывающие очки и комбо (лёгкий массив, без shadowBlur) =====
+        function handleCatContacts(event) {
+            if (isGameOver) return;
+
+            const pairs = event.pairs;
+            const bodiesToRemove = [];
+            const now = gameTime();
+
+            for (let i = 0; i < pairs.length; i++) {
+                const bodyA = pairs[i].bodyA;
+                const bodyB = pairs[i].bodyB;
+
+                if (!bodyA.isStatic) bodyA.hasCollided = true;
+                if (!bodyB.isStatic) bodyB.hasCollided = true;
+
+                // Патч 4: передаём импульс удара в визуальную пружину (по нормали контакта)
+                applyCollisionJiggle(bodyA, bodyB, pairs[i]);
+
+                if (bodyA.isStatic || bodyB.isStatic) continue;
+
+                if (bodyA.label === bodyB.label && !isNaN(parseInt(bodyA.label))) {
+                    const level = parseInt(bodyA.label);
+                    if (bodiesToRemove.includes(bodyA) || bodiesToRemove.includes(bodyB)) continue;
+
+                    const midX = (bodyA.position.x + bodyB.position.x) / 2;
+                    const midY = (bodyA.position.y + bodyB.position.y) / 2;
+
+                    bodiesToRemove.push(bodyA, bodyB);
+
+                    const mergeAngle = Math.random() > 0.5 ? bodyA.angle : bodyB.angle;
+                    const mergeAngularVelocity = (bodyA.angularVelocity + bodyB.angularVelocity) / 2;
+
+                    if (level < CAT_LEVELS.length - 1) {
+                        const newLevel = level + 1;
+                        const gainedPoints = mergeScores[newLevel] || 0;
+
+                        if (now - lastMergeTime < 1000) {
+                            comboCount++;
+                        } else {
+                            comboCount = 0;
+                        }
+                        lastMergeTime = now;
+
+                        const currentPitch = Math.min(1.0 + (comboCount * 0.15), 2.2);
+
+                        if (newLevel === CAT_LEVELS.length - 1) {
+                            playSound('victory');
+                        } else {
+                            playSound('merge', 1.0, currentPitch);
+                        }
+
+                        // Патч 2: новый кот создаётся СРАЗУ в этом же тике (без 150-мс паузы),
+                        // чтобы соседи не успевали сместиться и не получали выталкивающий «пинок».
+                        // Патч 4.11 (P2-12): центр нового кота зажимается в границы стакана,
+                        // чтобы слияние у боковой стенки не рождало тело «в стене»
+                        const newRadius = CAT_LEVELS[newLevel].radius;
+                        const clampedMidX = Math.max(newRadius + 1, Math.min(midX, GAME_WIDTH - newRadius - 1));
+                        const newCat = createCatBody(clampedMidX, Math.min(midY, FLOOR_Y - newRadius), newLevel, false, mergeAngle);
+                        newCat.isMergeResult = true;
+                        newCat.createdAt = now;
+                        if (mergeAngularVelocity) {
+                            Matter.Body.setAngularVelocity(newCat, mergeAngularVelocity);
+                        }
+                        Composite.add(engine.world, newCat);
+                        // Патч 4: упругий «поп» новому коту + волна колебаний по куче
+                        applyMergeJiggle(newCat, midX, midY, CAT_LEVELS[newLevel].radius);
+                        // Патч 3: фиксируем открытие нового вида (тост + полоса эволюции)
+                        markCatDiscovered(newLevel);
+
+                        updateScore(gainedPoints);
+                        // Патч 4: всплывающие очки и бейдж комбо прямо на Canvas
+                        const comboPrefix = (translations[currentLang] && translations[currentLang].combo_prefix) || 'x';
+                        if (gainedPoints > 0) {
+                            spawnFloatingText(midX, midY - 12, '+' + gainedPoints, false);
+                        }
+                        if (comboCount >= 1) {
+                            spawnFloatingText(midX, midY - 40, comboPrefix + (comboCount + 1), true);
+                        }
+                        createMergeExplosion(midX, midY, newLevel);
+
+                        // Короткая визуальная анимация слияния (два старых спрайта сходятся в центр)
+                        mergeAnimations.push({
+                            level: level,
+                            newLevel: newLevel,
+                            points: 0,
+                            x1: bodyA.position.x, y1: bodyA.position.y, angle1: bodyA.angle,
+                            x2: bodyB.position.x, y2: bodyB.position.y, angle2: bodyB.angle,
+                            midX: midX, midY: midY,
+                            targetAngle: mergeAngle,
+                            targetAngularVelocity: mergeAngularVelocity,
+                            startTime: now,
+                            duration: 150
+                        });
+                    } else {
+                        playSound('victory');
+                        updateScore(2000);
+                        // Патч 4.11: слияние сбрасывает отсчёт «3..2..1» (как и раньше), теперь с аккумулятором
+                        isWarningActive = false;
+                        warningElapsedMs = 0;
+                        warningStartTime = 0;
+                        const wElMax = document.getElementById('warning-screen');
+                        if (wElMax) wElMax.style.display = 'none';
+                        createMergeExplosion(midX, midY, level, true);
+                        spawnFloatingText(midX, midY - 18, '+2000', true);
+                        mergeAnimations.push({
+                            level: level,
+                            newLevel: null,
+                            points: 0,
+                            isMax: true,
+                            x1: bodyA.position.x, y1: bodyA.position.y, angle1: bodyA.angle,
+                            x2: bodyB.position.x, y2: bodyB.position.y, angle2: bodyB.angle,
+                            midX: midX, midY: midY,
+                            startTime: now,
+                            duration: 150
+                        });
+                    }
+                }
+            }
+
+            if (bodiesToRemove.length > 0) {
+                Composite.remove(engine.world, bodiesToRemove);
+            }
+        }
+
+        // Всплывающие очки и комбо живут по времени физики.
         function spawnFloatingText(x, y, text, isCombo) {
             floatingTexts.push({
                 x: x, y: y, text: String(text),
                 isCombo: !!isCombo,
-                startTime: Date.now(),
+                startTime: gameTime(),
+                accent: text === '+2000' ? 4 : Math.min(3, comboCount),
                 duration: isCombo ? 900 : 720
             });
             if (floatingTexts.length > 20) floatingTexts.shift();
@@ -3863,7 +3340,6 @@
 
         function drawFloatingTexts(ctx, now) {
             if (!floatingTexts.length) return;
-            const t = translations[currentLang] || translations.ru;
             for (let i = 0; i < floatingTexts.length; i++) {
                 const f = floatingTexts[i];
                 const p = (now - f.startTime) / f.duration;
@@ -3875,30 +3351,25 @@
                 ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.font = f.isCombo
-                    ? '900 22px "Segoe UI", Tahoma, sans-serif'
-                    : '900 18px "Segoe UI", Tahoma, sans-serif';
+                const fontSize = (f.isCombo ? 23 : 19) + f.accent * 3;
+                ctx.font = '900 ' + fontSize + 'px "Nunito", "Segoe UI", sans-serif';
+                ctx.lineJoin = 'round';
+                const pop = 1 + 0.18 * Math.sin(Math.min(1, p * 4) * Math.PI);
+                ctx.translate(Math.max(52, Math.min(GAME_WIDTH - 52, f.x)), Math.max(19, y));
+                ctx.scale(pop, pop);
                 ctx.lineWidth = 4;
                 ctx.strokeStyle = 'rgba(74, 63, 53, 0.85)';
-                ctx.strokeText(f.text, f.x, y);
+                ctx.strokeText(f.text, 0, 0);
                 ctx.fillStyle = f.isCombo ? '#FFD54F' : '#FFFFFF';
-                ctx.fillText(f.text, f.x, y);
+                ctx.fillText(f.text, 0, 0);
                 ctx.restore();
             }
         }
 
         function updateScore(points) {
             currentScore += points;
-            const scoreEl = document.getElementById('score-val');
-            const scoreBox = document.getElementById('score-box');
-            
-            if (scoreEl) setScoreText(scoreEl, currentScore);
-            if (scoreBox) {
-                scoreBox.classList.add('score-pop');
-                setTimeout(() => {
-                    scoreBox.classList.remove('score-pop');
-                }, 150);
-            }
+            setScoreText(domScoreVal, currentScore);
+            scorePopAt = gameTime();
 
             // Обновление рекорда (§ 1.9).
             // Облачный setData НЕ вызываем на каждое начисление очков: savePlayerData() троттлит
@@ -3922,7 +3393,7 @@
 
         function updateGameLogic(framePhysicsMs) {
             if (isGameOver) return;
-            const now = Date.now();
+            const now = gameTime();
             // Патч 4.11 (P1-1): отсчёт «3…2…1…» идёт ТОЛЬКО по реально прошедшим
             // физическим шагам этого кадра. На паузе, в меню, под рекламой и в свёрнутой
             // вкладке gameLoop не крутит физику -> таймер стоит на месте.
@@ -3944,28 +3415,15 @@
             }
 
             const bodies = Composite.allBodies(engine.world);
-            const lostBodies = [];
+            if (now < shakeSafeUntil) containShake(bodies);
 
+            // После затухания пружины спрайт снова точно круглый.
             for (let i = 0; i < bodies.length; i++) {
                 const body = bodies[i];
                 if (body.isStatic || isNaN(parseInt(body.label)) || body === activeDropper) continue;
-
-                // Тело вылетело за верх стакана — убираем, иначе оно висит вечно и даёт ложный Game Over
-                if (body.position.y < -250) {
-                    lostBodies.push(body);
-                }
-            }
-            if (lostBodies.length > 0) {
-                Composite.remove(engine.world, lostBodies);
-            }
-
-            // ===== Патч 4: обновление визуальной пружины и приплющивания под весом =====
-            for (let i = 0; i < bodies.length; i++) {
-                const body = bodies[i];
-                if (body.isStatic || isNaN(parseInt(body.label)) || body === activeDropper) continue;
-
+                if (now >= shakeSafeUntil) containPile(body);
                 // 1) Затухающий гармонический осциллятор: jiggle'' = -k*jiggle - c*jiggleVel
-                if (body.jiggle !== undefined) {
+                if (body.jiggle || body.jiggleVel) {
                     const acc = -JIGGLE_STIFFNESS * body.jiggle - JIGGLE_DAMPING * body.jiggleVel;
                     body.jiggleVel += acc * JIGGLE_DT;
                     body.jiggle += body.jiggleVel * JIGGLE_DT;
@@ -3981,41 +3439,18 @@
                     if (!isFinite(body.jiggle)) { body.jiggle = 0; body.jiggleVel = 0; }
                 }
 
-                // 2) Приплющивание под весом: если над котом лежит другой кот вплотную
-                if (body.hasCollided) {
-                    const rA = CAT_LEVELS[parseInt(body.label)].radius;
-                    let pressed = false;
-                    for (let j = 0; j < bodies.length; j++) {
-                        const other = bodies[j];
-                        if (other === body || other.isStatic || other === activeDropper) continue;
-                        if (isNaN(parseInt(other.label))) continue;
-                        const rB = CAT_LEVELS[parseInt(other.label)].radius;
-                        const dx = other.position.x - body.position.x;
-                        const dy = other.position.y - body.position.y;
-                        const dist = Math.sqrt(dx * dx + dy * dy);
-                        // сосед вплотную и лежит СВЕРХУ (верхний конус dy < -dist*0.55; экранная ось Y вниз)
-                        if (dist < (rA + rB + 6) && dy < -dist * 0.55) { pressed = true; break; }
-                    }
-                    const target = pressed ? WEIGHT_SQUISH_MAX : 0;
-                    // Патч 4.1: асимметричное сглаживание — сжатие мягкое (0.16),
-                    // возврат к нулю быстрый (0.35, полное восстановление ~0.15-0.2 сек)
-                    const wsK = (target > body.weightSquish) ? 0.16 : 0.35;
-                    body.weightSquish += (target - body.weightSquish) * wsK;
-                    if (body.weightSquish < 0.0005) body.weightSquish = 0;
-                    if (body.weightSquish > WEIGHT_SQUISH_MAX) body.weightSquish = WEIGHT_SQUISH_MAX;
-                }
             }
 
-            // ===== Патч 4: всплывающие очки/комбо и бустер встряски =====
+            // Предупреждение разрешаем только после оседания.
             updateFloatingTexts(now);
-            updateShakeField(now);
+
+            if (now < shakeSafeUntil) return;
 
             let anyBodyOverLine = false;
 
             for (let i = 0; i < bodies.length; i++) {
                 const body = bodies[i];
                 if (body.isStatic || isNaN(parseInt(body.label)) || body === activeDropper) continue;
-                if (body.position.y < -250) continue;
 
                 const radius = CAT_LEVELS[parseInt(body.label)].radius;
                 if ((body.position.y - radius * 0.2) < gameOverLineY && (body.speed < 0.5)) {
@@ -4029,7 +3464,7 @@
             if (anyBodyOverLine) {
                 if (!isWarningActive) {
                     isWarningActive = true;
-                    warningStartTime = Date.now();
+                    warningStartTime = gameTime();
                     // Патч 4.11 (P1-1): отсчёт с нуля по аккумулятору шагов, НЕ по Date.now()
                     warningElapsedMs = 0;
                     const warningEl = document.getElementById('warning-screen');
@@ -4257,7 +3692,7 @@
 
             // 5. Защита от повторного ложного срабатывания 3.. 2.. 1:
             // Даем оставшимся котикам время на оседание и импульс вниз
-            const now = Date.now();
+            const now = gameTime();
             const remainingBodies = Composite.allBodies(engine.world);
             for (let b of remainingBodies) {
                 if (!b.isStatic && !isNaN(parseInt(b.label))) {
@@ -4280,321 +3715,192 @@
             scheduleCloudSave();
         }
 
-        function openBoosterModal(event) {
-            if (event) event.stopPropagation();
-            // Патч 4.14: партийный заряд мог быть потрачен, но бонусные заряды из
-            // ежедневной награды (freeBroomCharges) остаются рабочими.
-            if (isGameOver || isPaused || isTargetModeActive || (hasUsedBoosterThisGame && freeBroomCharges <= 0)) return;
-            // Патч 4.8: во время анимации встряски стакан трогать нельзя (как в openShakeModal)
-            if (isShaking) return;
+        function openBoosterModal(event) { openRewardOffer(event, false); }
+        function openShakeModal(event) { openRewardOffer(event, true); }
 
-            // Патч 4: «Метёлка» удаляет ЛЮБОГО 1 кота, пока поле не пустое
-            const bodies = Composite.allBodies(engine.world);
-            let hasAnyCat = false;
-            for (let b of bodies) {
-                if (!b.isStatic && b !== activeDropper && !isNaN(parseInt(b.label))) {
-                    hasAnyCat = true;
-                    break;
-                }
-            }
-            
-            if (!hasAnyCat) {
+        function openRewardOffer(event, shake) {
+            if (event) event.stopPropagation();
+            if (isGameOver || isPaused || isShaking || isTargetModeActive || isBoosterAdInFlight) return;
+            if (shake ? hasUsedShakeThisGame : broomUses >= BROOM_LIMIT) return;
+            if (!Composite.allBodies(engine.world).some(b => !b.isStatic && b.circleRadius)) {
                 const t = translations[currentLang];
-                alertPromptBanner(t.target_empty);
+                alertPromptBanner(shake ? t.shake_empty : t.target_empty);
                 return;
             }
-
-            document.getElementById('booster-modal').style.display = 'flex';
+            document.getElementById(shake ? 'shake-modal' : 'booster-modal').style.display = 'flex';
             syncPauseState();
         }
 
-        function closeBoosterModal(event) {
+        function closeBoosterModal(event) { closeRewardOffer(event, 'booster-modal'); }
+        function closeShakeModal(event) { closeRewardOffer(event, 'shake-modal'); }
+
+        function closeRewardOffer(event, id) {
             if (event) event.stopPropagation();
-            document.getElementById('booster-modal').style.display = 'none';
-            // Патч 4.11 (P1-2): пауза снимается ТОЛЬКО через единый гейт syncPauseState().
-            // При активной платформенной паузе, рекламе или потере фокуса игра остаётся замороженной.
-            // Хвост isSpawnDelayed обрабатывает сам syncPauseState().
+            document.getElementById(id).style.display = 'none';
             syncPauseState();
         }
 
-        function confirmBoosterAd(event) {
+        function confirmBoosterAd(event) { requestBooster(event, false); }
+        function confirmShakeAd(event) { requestBooster(event, true); }
+
+        function requestBooster(event, shake) {
             if (event) event.stopPropagation();
-            document.getElementById('booster-modal').style.display = 'none';
-
-            // Патч 4.8: защита от двойного тапа — пока реклама не завершилась, второй запуск игнорируем
-            if (isBoosterAdInFlight) return;
-            if (isAdShowing) return;
-
-            // Патч 4.9: бесплатный заряд с ежедневной награды — бустер без просмотра рекламы
-            // Патч 4.14: тратим ТОЛЬКО бонусный заряд. Партийный заряд (он же «за рекламу»)
-            // не списываем, иначе при 2/2 после одного нажатия счётчик падал до 0/1 —
-            // один заряд игрока просто исчезал.
-            if (freeBroomCharges > 0) {
-                consumeFreeCharge('broom');
-                // Патч 4.11: пауза пересчитывается единым гейтом
+            const id = shake ? 'shake-modal' : 'booster-modal';
+            if (!isModalShownById(id) || isGameOver || isAdShowing || isBoosterAdInFlight) return;
+            document.getElementById(id).style.display = 'none';
+            if (!ysdk || !ysdk.adv || typeof ysdk.adv.showRewardedVideo !== 'function') {
                 syncPauseState();
-                enableTargetMode();
+                alertPromptBanner(translations[currentLang].ad_unavailable);
                 return;
             }
 
-            if (!ysdk || !ysdk.adv) {
-                console.log("Реклама не поддерживается локально — включаем выбор котика для теста");
-                markBoosterUsed();
-                syncPauseState();
-                enableTargetMode();
-                return;
-            }
-
-            notifyGameplayStop();
-            // Патч 4.7.3: награду только КОПИМ в onRewarded, а режим метёлки включаем строго в onClose.
-            // Иначе принудительный isPaused = false размораживал физику и звук под открытым рекламным окном.
-            let rewardGranted = false;
+            // Держим паузу с момента запроса, включая ожидание onOpen.
             isBoosterAdInFlight = true;
+            beginAdBreak();
+            syncPauseState();
+            let rewarded = false;
+            let finished = false;
+            const persist = () => {
+                hasPlayerActedThisSession = true;
+                applyBoosterButtonState();
+                saveFieldStateNow();
+                scheduleCloudSave();
+            };
+            const finish = failed => {
+                if (finished) return;
+                finished = true;
+                isBoosterAdInFlight = false;
+                if (failed && rewarded) {
+                    if (shake) hasUsedShakeThisGame = false;
+                    else broomUses--;
+                    persist();
+                }
+                endAdBreak();
+                syncPauseState();
+                if (failed) alertPromptBanner(translations[currentLang].ad_unavailable);
+                else if (rewarded && !isGameOver) {
+                    if (shake) startShakeField();
+                    else enableTargetMode();
+                }
+            };
             try {
                 ysdk.adv.showRewardedVideo({
                     callbacks: {
-                        onOpen: () => {
-                            beginAdBreak();
-                            syncPauseState();
-                        },
+                        onOpen: () => { if (!finished) syncPauseState(); },
                         onRewarded: () => {
-                            markBoosterUsed();
-                            rewardGranted = true;
-                            // Пока рекламное окно не закрыто — игра обязана оставаться на паузе
-                            syncPauseState();
+                            if (finished || rewarded || isGameOver) return;
+                            rewarded = true;
+                            if (shake) hasUsedShakeThisGame = true;
+                            else broomUses++;
+                            // Сон/перезагрузка между onRewarded и onClose не вернёт лимит.
+                            persist();
                         },
-                        onClose: () => {
-                            isBoosterAdInFlight = false;
-                            endAdBreak();
-                            // Патч 4.11 (P0-1/P1-2): пауза снимается ТОЛЬКО единым гейтом.
-                            // Режим «Метёлки» включаем строго ПОСЛЕ закрытия рекламного окна.
-                            syncPauseState();
-                            if (rewardGranted && !isGameOver) {
-                                // Патч 4.7.3: страховка от софтлока — если таймер спавна протух,
-                                // пока шла реклама, выдаём нового дроппера ДО включения режима метёлки.
-                                ensureDropperReady();
-                                enableTargetMode();
-                            }
-                        },
-                        onError: (e) => {
-                            console.log('Ошибка rewarded рекламы бустера', e);
-                            isBoosterAdInFlight = false;
-                            endAdBreak();
-                            syncPauseState();
-                        }
+                        onClose: () => finish(false),
+                        onError: () => finish(true)
                     }
                 });
-            } catch (err) {
-                // Патч 4.8: синхронное исключение внутри SDK не должно оставлять игру в вечной паузе
-                console.log('Синхронная ошибка показа rewarded рекламы бустера', err);
-                isBoosterAdInFlight = false;
-                endAdBreak();
-                syncPauseState();
+            } catch (e) {
+                finish(true);
             }
         }
 
-        // ===== Патч 4: бустер «Встряхнуть стакан» (rewarded) =====
-        const SHAKE_DURATION_MS = 1200;
-
-        function openShakeModal(event) {
-            if (event) event.stopPropagation();
-            if (isGameOver || isPaused || isTargetModeActive || isShaking) return;
-
-            const t = translations[currentLang] || translations.ru;
-            // Патч 4.14: блокируем только когда нет ни партийного, ни бонусного заряда.
-            if (hasUsedShakeThisGame && freeShakeCharges <= 0) {
-                alertPromptBanner(t.shake_used);
-                return;
-            }
-
-            // Есть ли что встряхивать
+        // Matter аппроксимирует окружность хордами. Учитываем и касание
+        // настоящих окружностей между вершинами, в том числе в покое.
+        const CONTACT_EPS = 0.01;
+        function mergeTouchingCircles() {
             const bodies = Composite.allBodies(engine.world);
-            let hasAnyCat = false;
-            for (let b of bodies) {
-                if (!b.isStatic && b !== activeDropper && !isNaN(parseInt(b.label))) {
-                    hasAnyCat = true;
-                    break;
+            let touching = null;
+            for (let i = 0; i < bodies.length; i++) {
+                const a = bodies[i];
+                if (a.isStatic || !a.circleRadius) continue;
+                const d = 2 * a.circleRadius + CONTACT_EPS;
+                for (let j = i + 1; j < bodies.length; j++) {
+                    const b = bodies[j];
+                    if (b.isStatic || a.label !== b.label) continue;
+                    const dx = a.position.x - b.position.x;
+                    const dy = a.position.y - b.position.y;
+                    if (dx * dx + dy * dy > d * d) continue;
+                    if (!touching) touching = [];
+                    touching.push({ bodyA: a, bodyB: b });
                 }
             }
-            if (!hasAnyCat) {
-                alertPromptBanner(t.shake_empty);
-                return;
-            }
-
-            isShakeModalOpen = true;
-            document.getElementById('shake-modal').style.display = 'flex';
-            syncPauseState();
+            if (touching) handleCatContacts({ pairs: touching });
         }
 
-        function closeShakeModal(event) {
-            if (event) event.stopPropagation();
-            isShakeModalOpen = false;
-            document.getElementById('shake-modal').style.display = 'none';
-            // Патч 4.11 (P1-2): только единый гейт паузы
-            syncPauseState();
-        }
+        const SHAKE_DURATION_MS = 850;
+        const SHAKE_SETTLE_MS = 1000;
+        let shakePulse = 0;
+        let shakeSafeUntil = 0;
 
-        function confirmShakeAd(event) {
-            if (event) event.stopPropagation();
-            isShakeModalOpen = false;
-            try {
-                const shakeModalEl = document.getElementById('shake-modal');
-                if (shakeModalEl) shakeModalEl.style.display = 'none';
-            } catch (e) {}
-
-            // Патч 4.8: двойной тап не должен запускать две рекламы подряд
-            if (isShakeAdInFlight) return;
-            if (isAdShowing) return;
-
-            // Патч 4.9: бесплатный заряд с ежедневной награды — встряска без рекламы
-            // Патч 4.14: списываем ТОЛЬКО бонусный заряд, партийный остаётся (см. confirmBoosterAd).
-            if (freeShakeCharges > 0) {
-                consumeFreeCharge('shake');
-                syncPauseState();
-                startShakeField();
-                return;
-            }
-
-            // Офлайн-режим (вне площадки): выдаём бустер сразу — как в confirmBoosterAd
-            if (!ysdk || !ysdk.adv) {
-                console.log("Реклама не поддерживается локально — запускаем встряску для теста");
-                markShakeUsed();
-                syncPauseState();
-                startShakeField();
-                return;
-            }
-
-            notifyGameplayStop();
-            isShakeAdInFlight = true;
-            // Патч 4.11 (P0-1): награду только КОПИМ в onRewarded, а встряску запускаем
-            // и снимаем паузу СТРОГО в onClose — зеркально confirmBoosterAd.
-            let rewardGranted = false;
-            try {
-                ysdk.adv.showRewardedVideo({
-                    callbacks: {
-                        onOpen: () => {
-                            beginAdBreak();
-                            syncPauseState();
-                        },
-                        onRewarded: () => {
-                            // Рекламное окно ещё на экране: физика, рендер и звук обязаны стоять
-                            markShakeUsed();
-                            rewardGranted = true;
-                        },
-                        onClose: () => {
-                            isShakeAdInFlight = false;
-                            endAdBreak();
-                            syncPauseState();
-                            if (rewardGranted && !isGameOver) {
-                                startShakeField();
-                            }
-                        },
-                        onError: (e) => {
-                            console.log('Ошибка rewarded рекламы встряски', e);
-                            isShakeAdInFlight = false;
-                            endAdBreak();
-                            syncPauseState();
-                        }
-                    }
-                });
-            } catch (err) {
-                // Патч 4.8: синхронное исключение внутри SDK — не оставляем вечную паузу
-                console.log('Синхронная ошибка показа rewarded-рекламы встряски', err);
-                isShakeAdInFlight = false;
-                endAdBreak();
-                syncPauseState();
+        function shakeFieldImpulse(pulse) {
+            const dir = pulse === 1 ? -1 : 1;
+            for (const b of Composite.allBodies(engine.world)) {
+                if (b.isStatic || !b.circleRadius) continue;
+                // Задаём Δv (импульс m·Δv), чтобы масса не гасила бросок крупных котов.
+                const lift = 5.3 + Math.random() * 3.6 + Math.min(1.6, b.mass * 0.07);
+                const x = Math.max(-9, Math.min(9, dir * (4 + Math.random() * 4) + b.velocity.x * 0.2));
+                const y = Math.max(-10, Math.min(10, b.velocity.y * 0.25 - lift));
+                Matter.Body.setVelocity(b, { x, y });
+                Matter.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.28);
+                b.jiggleAngle = Math.atan2(y, x);
+                b.jiggleVel = 3.2;
             }
         }
 
-        function markShakeUsed() {
-            hasUsedShakeThisGame = true;
-            // Патч 4.11 (P2-6): бейдж («подарок + N» при бесплатных зарядах) и disabled
-            // считает единый applyBoosterButtonState() — без хардкода «0/1».
-            try { applyBoosterButtonState(); } catch (e) {}
+        function containShake(bodies) {
+            for (const b of bodies) {
+                if (b.isStatic || !b.circleRadius) continue;
+                const r = b.circleRadius;
+                const x = Math.max(r, Math.min(GAME_WIDTH - r, b.position.x));
+                const y = Math.max(r, Math.min(FLOOR_Y - r, b.position.y));
+                const vx = b.velocity.x, vy = b.velocity.y;
+                const hitX = x !== b.position.x, hitY = y !== b.position.y;
+                if (hitX || hitY) Matter.Body.setPosition(b, { x, y });
+                if (hitX || hitY || Math.abs(vx) > 9 || Math.abs(vy) > 10) {
+                    Matter.Body.setVelocity(b, {
+                        x: hitX ? 0 : Math.max(-9, Math.min(9, vx)),
+                        y: hitY ? 0 : Math.max(-10, Math.min(10, vy))
+                    });
+                }
+            }
+        }
+
+        // Выход за грань при глубоком перекрытии после слияния исправляем
+        // без удаления кота. Допуск в 1 px сохраняет качение по хордам Matter.
+        function containPile(b) {
+            const r = b.circleRadius;
+            const p = b.position;
+            if (p.x >= r - 1 && p.x <= GAME_WIDTH - r + 1 && p.y <= FLOOR_Y - r + 1 && p.y >= r) return;
+            const x = Math.max(r, Math.min(GAME_WIDTH - r, p.x));
+            const y = Math.max(r, Math.min(FLOOR_Y - r, p.y));
+            const vx = x === p.x ? b.velocity.x : 0;
+            const vy = y === p.y ? b.velocity.y : 0;
+            Matter.Body.setPosition(b, { x, y });
+            Matter.Body.setVelocity(b, { x: vx, y: vy });
         }
 
         function startShakeField() {
             if (isGameOver || isShaking) return;
-            const now = Date.now();
             isShaking = true;
-            shakeStartTime = now;
-            shakeEndTime = now + SHAKE_DURATION_MS;
-            shakeNextImpulseTime = now;
-            // Визуальная тряска контейнера
-            try {
-                const gc = document.getElementById('game-container');
-                if (gc) {
-                    gc.classList.remove('shaking');
-                    void gc.offsetWidth;
-                    gc.classList.add('shaking');
-                }
-            } catch (e) {}
-            shakeFieldImpulse(now);
-            // Временная фора котам, чтобы встряска не вызвала ложный Game Over
-            const bodies = Composite.allBodies(engine.world);
-            for (let i = 0; i < bodies.length; i++) {
-                const b = bodies[i];
-                if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
-                b.createdAt = now + SHAKE_DURATION_MS + 900;
-                isWarningActive = false;
-                warningStartTime = 0;
-                warningElapsedMs = 0;
-                const w = document.getElementById('warning-screen');
-                if (w) w.style.display = 'none';
-            }
-        }
-
-        function shakeFieldImpulse(now) {
-            const bodies = Composite.allBodies(engine.world);
-            const phase = Math.sin((now - shakeStartTime) / 130);
-            for (let i = 0; i < bodies.length; i++) {
-                const b = bodies[i];
-                if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
-                // Аккуратные ограниченные импульсы скорости
-                const vx = (phase * 2.2) + (Math.random() - 0.5) * 1.4;
-                const vy = -Math.abs(Math.random() * 1.6) - 0.4;
-                let nvx = (b.velocity.x * 0.6) + vx * 0.55;
-                let nvy = (b.velocity.y * 0.7) + vy * 0.5;
-                nvx = Math.max(-4.5, Math.min(4.5, nvx));
-                nvy = Math.max(-5.5, Math.min(5.5, nvy));
-                Matter.Body.setVelocity(b, { x: nvx, y: nvy });
-
-                // Сильный импульс пружин — коты дрожат как желе
-                b.jiggleAngle = Math.random() * Math.PI * 2;
-                b.jiggleVel += (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 12);
-                if (b.jiggleVel > 24) b.jiggleVel = 24;
-                if (b.jiggleVel < -24) b.jiggleVel = -24;
-            }
+            shakeStartTime = gameTime();
+            shakeSafeUntil = shakeStartTime + SHAKE_DURATION_MS + SHAKE_SETTLE_MS;
+            shakePulse = 0;
+            isWarningActive = false;
+            warningStartTime = warningElapsedMs = 0;
+            domWarningScreen.style.display = 'none';
         }
 
         function updateShakeField(now) {
             if (!isShaking) return;
-            if (now - shakeNextImpulseTime >= 60) {
-                shakeNextImpulseTime = now;
-                shakeFieldImpulse(now);
+            const elapsed = now - shakeStartTime;
+            if (shakePulse < 3 && elapsed + 0.01 >= shakePulse * 17 * GAME_FIXED_STEP) {
+                shakeFieldImpulse(shakePulse++);
             }
-            if (now >= shakeEndTime) {
+            if (elapsed + 0.01 >= SHAKE_DURATION_MS) {
                 isShaking = false;
-                try {
-                    const gc = document.getElementById('game-container');
-                    if (gc) gc.classList.remove('shaking');
-                } catch (e) {}
-                // Гарантированно возвращаем котам «возраст» и сохраняем поле
-                const bodies = Composite.allBodies(engine.world);
-                for (let i = 0; i < bodies.length; i++) {
-                    const b = bodies[i];
-                    if (b.isStatic || b === activeDropper || isNaN(parseInt(b.label))) continue;
-                    if (b.createdAt > now) b.createdAt = now;
-                }
                 saveFieldStateNow();
                 scheduleCloudSave();
             }
-        }
-
-        function markBoosterUsed() {
-            hasUsedBoosterThisGame = true;
-            // Патч 4.11 (P2-6): единый пересчёт бейджа и disabled (учитывает бесплатные заряды)
-            try { applyBoosterButtonState(); } catch (e) {}
         }
 
         // Патч 4.7.2: единый пересчёт экранных координат в мир Matter.js (370×700).
@@ -4654,7 +3960,7 @@
         }
 
         function tryPickTargetAt(clientX, clientY) {
-            if (!isTargetModeActive || isGameOver) return false;
+            if (!isTargetModeActive || isGameOver || isPaused) return false;
             if (targetPickBusy) return true;
             const coords = clientToWorld(clientX, clientY);
             if (!coords) return false;
@@ -4751,7 +4057,7 @@
             // Патч 4.7.3: кот мог быть тем самым летящим дроппером, за падением которого
             // следил таймер спавна. Фиксируем оба случая ДО удаления тела.
             const wasActiveDropper = (catBody === activeDropper);
-            createMergeExplosion(catBody.position.x, catBody.position.y, true);
+            createMergeExplosion(catBody.position.x, catBody.position.y, +catBody.label);
             playSound('drop', 1.0, 1.5);
             if (wasActiveDropper) activeDropper = null;
             Composite.remove(engine.world, catBody);
@@ -4796,7 +4102,7 @@
         function customRender() {
             if (!render || !render.context) return;
             const ctx = render.context;
-            const now = Date.now();
+            const now = gameTime();
             const bodies = Composite.allBodies(engine.world);
 
             let highestCatTopY = GAME_HEIGHT;
@@ -4928,84 +4234,13 @@
                 ctx.restore();
             }
 
-            for (let body of bodies) {
-                if (body.label >= 0 && body.label <= 10) {
-                    const data = CAT_LEVELS[body.label];
-                    
-                    if (data.img && data.img.complete && data.img.height > 0) {
-                        ctx.save();
-                        ctx.translate(body.position.x, body.position.y);
-
-                        // ===== Патч 4.1: два независимых слоя желе-деформации =====
-                        // 1) weightSquish (приплющивание под весом), 2) пружина jiggle вдоль оси контакта.
-                        // Сжатие привязано к точке контакта — спрайт не отлипает от пола/стен/соседей.
-                        let bodyAngle = body.isStatic ? 0 : body.angle;
-                        let jg = 0, jgAngle = 0;
-                        if (!body.isStatic && isFinite(body.jiggle)) {
-                            jg = body.jiggle;
-                            jgAngle = isFinite(body.jiggleAngle) ? body.jiggleAngle : 0;
-                        }
-                        const ws = (!body.isStatic && isFinite(body.weightSquish) && body.weightSquish > 0.0005)
-                            ? body.weightSquish : 0;
-
-                        // Слой 1: сдвиг спрайта ВНИЗ по миру и приплющивание по вертикали
-                        if (ws > 0.0005) {
-                            ctx.translate(0, data.radius * ws * 0.85);
-                            ctx.scale(1 + ws * 1.35, 1 - ws);
-                        }
-
-                        // Слой 2: пружина вдоль оси контакта; низ всегда >= 0.91, верх <= 1.16
-                        if (Math.abs(jg) > 0.0005) {
-                            const scaleAlong = Math.min(1.14, Math.max(0.91, 1 - jg * 0.75));
-                            const scalePerp = Math.min(1.16, Math.max(0.92, 1 + jg * 1.15));
-                            const contactOffset = (scaleAlong < 1) ? data.radius * (1 - scaleAlong) * 0.85 : 0;
-                            ctx.rotate(jgAngle);
-                            if (contactOffset > 0) ctx.translate(contactOffset, 0);
-                            ctx.scale(scaleAlong, scalePerp);
-                            ctx.rotate(bodyAngle - jgAngle);
-                        } else {
-                            ctx.rotate(bodyAngle);
-                        }
-                        
-                        let popScale = 1;
-                        if (body.isMergeResult) {
-                            const age = now - body.createdAt;
-                            const growTime = 150;
-                            const shrinkTime = 300; 
-                            
-                            if (age < growTime) {
-                                popScale = (age / growTime) * 1.2;
-                            } else if (age < shrinkTime) {
-                                popScale = 1.2 - ((age - growTime) / growTime) * 0.2;
-                            } else {
-                                body.isMergeResult = false; 
-                            }
-                        }
-                        
-                        const aspectRatio = data.img.width / data.img.height;
-                        const renderScale = data.renderScale; 
-                        const drawHeight = data.radius * 2 * renderScale * popScale;
-                        const drawWidth = drawHeight * aspectRatio;
-
-                        // Патч 4.3: центр масс кота (cx, cy) в файле смещён от геометрического
-                        // центра кадра — компенсируем сдвигом картинки, чтобы круг туловища
-                        // совпал с круглым хитбоксом тела (offsetX/Y — доли drawWidth/drawHeight).
-                        const offsetX = data.offsetX || 0;
-                        const offsetY = data.offsetY || 0;
-                        ctx.drawImage(
-                            data.img,
-                            -drawWidth / 2 + offsetX * drawWidth,
-                            -drawHeight / 2 + offsetY * drawHeight,
-                            drawWidth,
-                            drawHeight
-                        );
-                        ctx.restore();
-                    }
-                }
-            }
-
-
-            drawFloatingTexts(ctx, now);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, GAME_WIDTH, FLOOR_Y);
+            ctx.clip();
+            for (const body of bodies) drawCat(ctx, body, now);
+            ctx.restore();
+            animateHud(now);
 
             if (domOverlayCanvas && isTargetModeActive) {
                 domOverlayCanvas.style.display = 'block';
@@ -5063,43 +4298,20 @@
                 domOverlayCanvas.style.display = 'none';
             }
 
-            for (let anim of mergeAnimations) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, GAME_WIDTH, FLOOR_Y);
+            ctx.clip();
+            for (const anim of mergeAnimations) {
                 const data = CAT_LEVELS[anim.level];
-                if (!data.img || !data.img.complete) continue;
-
-                let t = (now - anim.startTime) / anim.duration;
-                if (t > 1) t = 1;
-
-                const drawMergeHalf = (startX, startY, startAngle) => {
-                    const currX = startX + (anim.midX - startX) * t;
-                    const currY = startY + (anim.midY - startY) * t;
-                    
-                    ctx.save();
-                    ctx.translate(currX, currY);
-                    ctx.rotate(startAngle); 
-                    
-                    const shrinkScale = 1 - (0.4 * t); 
-                    const aspectRatio = data.img.width / data.img.height;
-                    const renderScale = data.renderScale; 
-                    const drawHeight = data.radius * 2 * renderScale * shrinkScale;
-                    const drawWidth = drawHeight * aspectRatio;
-                    const mOffX = data.offsetX || 0;
-                    const mOffY = data.offsetY || 0;
-
-                    ctx.globalAlpha = 1 - (0.3 * t);
-                    ctx.drawImage(
-                        data.img,
-                        -drawWidth / 2 + mOffX * drawWidth,
-                        -drawHeight / 2 + mOffY * drawHeight,
-                        drawWidth,
-                        drawHeight
-                    );
-                    ctx.restore();
-                };
-
-                drawMergeHalf(anim.x1, anim.y1, anim.angle1);
-                drawMergeHalf(anim.x2, anim.y2, anim.angle2);
+                if (!data.sprite) continue;
+                const t = Math.min(1, (now - anim.startTime) / anim.duration);
+                drawMergeHalf(ctx, anim, data, t, anim.x1, anim.y1, anim.angle1);
+                drawMergeHalf(ctx, anim, data, t, anim.x2, anim.y2, anim.angle2);
             }
+            ctx.restore();
+            drawEffects(ctx, now);
+            drawFloatingTexts(ctx, now);
 
             // Первый кадр со спрайтами реально отрисован — можно сообщать площадке Game Ready
             if (!isFirstFrameRendered) {
@@ -5108,62 +4320,200 @@
             }
         }
 
-        function createMergeExplosion(x, y, isMax = false) {
-            const canvasWrapper = document.getElementById('canvas-wrapper');
-            if (!canvasWrapper) return;
-            
-            if (isMax) {
-                const flash = document.createElement('div');
-                flash.className = 'epic-flash';
-                canvasWrapper.appendChild(flash);
-                setTimeout(() => { if (canvasWrapper.contains(flash)) canvasWrapper.removeChild(flash); }, 700);
+        // Время симуляции останавливается вместе с Engine. Ни таймеров, ни DOM-частиц.
+        function gameTime() { return engine ? engine.timing.timestamp : 0; }
+
+        const sparks = Array.from({ length: 80 }, () => ({ end: 0 }));
+        const waves = Array.from({ length: 12 }, () => ({ end: 0 }));
+        const partyColors = ['#fff8c7', '#ffbc31', '#ff7995', '#71eddf', '#c4afff'];
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const previewImage = document.getElementById('next-item-img');
+        let sparkCursor = 0, waveCursor = 0, recoilUntil = 0, nextPopAt = -1000;
+        let cameraMoved = false;
+        let scorePopAt = -1000;
+
+        function resetEffects() {
+            scorePopAt = -1000;
+            domScoreBox.style.transform = '';
+            for (const p of sparks) p.end = 0;
+            for (const w of waves) w.end = 0;
+            previewImage.style.transform = '';
+            domGameContainer.style.transform = '';
+            cameraMoved = false;
+        }
+
+        function createMergeExplosion(x, y, level, finale = false) {
+            const now = gameTime();
+            const data = CAT_LEVELS[level];
+            if (finale) recoilUntil = now + 380;
+            for (let i = 0; i < (finale ? 2 : 1); i++) {
+                const w = waves[waveCursor++ % waves.length];
+                w.x = x;
+                w.y = y;
+                w.start = now + i * 120;
+                w.duration = finale ? 620 : 390;
+                w.end = w.start + w.duration;
+                w.color = i ? '#fff29f' : data.color;
+                w.radius = finale ? 174 : data.radius + 32;
             }
-            
-            const glow = document.createElement('div');
-            glow.className = isMax ? 'merge-glow epic' : 'merge-glow';
-            glow.style.left = `${x}px`;
-            glow.style.top = `${y}px`;
-            canvasWrapper.appendChild(glow);
-            
-            const starsCount = isMax ? 6 : 2;  // Патч 4: меньше тяжёлых DOM-частиц на мобилках
-            const distanceMult = isMax ? 2.5 : 1.0;
-            
-            for (let i = 0; i < starsCount; i++) {
-                const star = document.createElement('div');
-                star.className = 'merge-star';
-                star.innerText = '✨';
-                star.style.left = `${x}px`;
-                star.style.top = `${y}px`;
-                
-                const angle = Math.random() * Math.PI * 2;
-                const dist = (40 + Math.random() * 40) * distanceMult;
-                star.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-                star.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
-                canvasWrapper.appendChild(star);
-                
-                setTimeout(() => {
-                    if (canvasWrapper.contains(star)) canvasWrapper.removeChild(star);
-                }, 500);
+            const n = reducedMotion.matches ? 3 : finale ? 42 : 8;
+            for (let i = 0; i < n; i++) {
+                const p = sparks[sparkCursor++ % sparks.length];
+                const angle = (i + Math.random() * 0.55) * Math.PI * 2 / n;
+                const distance = (finale ? 140 : data.radius + 36) * (0.82 + Math.random() * 0.55);
+                p.x = x;
+                p.y = y;
+                p.dx = Math.cos(angle) * distance;
+                p.dy = Math.sin(angle) * distance - (finale ? 110 : 14);
+                p.size = 3.5 + Math.random() * (finale ? 6 : 3.5);
+                p.color = finale ? partyColors[i % partyColors.length] : i % 3 ? '#ffeb84' : '#fffdf1';
+                p.confetti = finale && i % 2;
+                p.start = now;
+                p.duration = (finale ? 850 : 460) + Math.random() * 170;
+                p.end = now + p.duration;
             }
-            
-            setTimeout(() => {
-                if (canvasWrapper.contains(glow)) canvasWrapper.removeChild(glow);
-            }, isMax ? 800 : 400); 
+        }
+
+        const starPath = new Path2D('M0 -1 L.26 -.28 1 0 .26 .28 0 1 -.26 .28 -1 0 -.26 -.28 Z');
+        function drawEffects(ctx, now) {
+            ctx.save();
+            for (const w of waves) {
+                if (now >= w.end || now < w.start) continue;
+                const t = (now - w.start) / w.duration;
+                ctx.beginPath();
+                ctx.arc(w.x, w.y, w.radius * (1 - 0.8 * (1 - t) ** 2), 0, Math.PI * 2);
+                ctx.strokeStyle = w.color;
+                ctx.globalAlpha = (1 - t) * 0.24;
+                ctx.lineWidth = 14 - 9 * t;
+                ctx.stroke();
+                ctx.globalAlpha = 1 - t;
+                ctx.lineWidth = 4 - 3 * t;
+                ctx.stroke();
+                ctx.strokeStyle = '#fff8db';
+                ctx.lineWidth = 1.3;
+                ctx.stroke();
+            }
+            for (const p of sparks) {
+                if (now >= p.end) continue;
+                const t = (now - p.start) / p.duration;
+                const travel = 1 - (1 - t) ** 3;
+                const scale = p.size * (1 - t * t);
+                ctx.save();
+                ctx.translate(p.x + p.dx * travel, p.y + p.dy * travel + t * t * (p.confetti ? 170 : 48));
+                ctx.rotate(t * 5 + p.dx);
+                ctx.scale(scale, scale);
+                ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+                ctx.fillStyle = p.color;
+                if (p.confetti) ctx.fillRect(-0.4, -0.8, 0.8, 1.6);
+                else ctx.fill(starPath);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function animateHud(now) {
+            const scoreAge = (now - scorePopAt) / 190;
+            if (scoreAge >= 0 && scoreAge < 1 && !reducedMotion.matches) {
+                domScoreBox.style.transform = 'scale(' + (1 + 0.08 * Math.sin(scoreAge * Math.PI)) + ')';
+            } else if (domScoreBox.style.transform) domScoreBox.style.transform = '';
+
+            const t = (now - nextPopAt) / 300;
+            if (t >= 0 && t < 1 && !reducedMotion.matches) {
+                const size = 1 - 0.45 * (1 - t) ** 2 * Math.cos(t * 7);
+                previewImage.style.transform = 'scale(' + size + ')';
+            } else if (previewImage.style.transform) previewImage.style.transform = '';
+
+            if ((isShaking || now < recoilUntil) && !reducedMotion.matches) {
+                const age = isShaking ? now - shakeStartTime : now - recoilUntil + 380;
+                const power = isShaking ? 8 * (1 - (age % 283.33) / 300) : 5 * (1 - age / 380);
+                const x = Math.sin(age * 0.069) * power;
+                const y = Math.sin(age * 0.094) * power * 0.55;
+                domGameContainer.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+                cameraMoved = true;
+            } else if (cameraMoved) {
+                domGameContainer.style.transform = '';
+                cameraMoved = false;
+            }
+        }
+
+        // Один раз обрезаем прозрачные поля и выступы шерсти. Сектор ушей
+        // оставляем открытым. Рисуем с запасом разрешения для экранов DPR 2.
+        function cacheSprite(data) {
+            const img = data.img;
+            const r = data.radius;
+            const pad = Math.ceil(r * 1.2);
+            const sprite = document.createElement('canvas');
+            sprite.width = sprite.height = pad * 4;
+            const ctx = sprite.getContext('2d');
+            ctx.scale(2, 2);
+            ctx.translate(pad, pad);
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, 2 * Math.PI);
+            if ([2, 3, 4, 5, 8].includes(data.level)) {
+                ctx.rect(0.35 * r, -pad, pad, pad - 0.3 * r);
+            }
+            ctx.clip();
+            const h = r * 2 * data.drawScale;
+            const w = h * img.width / img.height;
+            ctx.drawImage(img, (data.offsetX - 0.5) * w, (data.offsetY - 0.5) * h, w, h);
+            data.sprite = sprite;
+        }
+
+        function drawSprite(ctx, data, scale) {
+            const half = data.sprite.width * scale / 4;
+            ctx.drawImage(data.sprite, -half, -half, 2 * half, 2 * half);
+        }
+
+        function drawCat(ctx, body, now) {
+            const data = CAT_LEVELS[body.label];
+            if (!data || !data.sprite) return;
+            ctx.save();
+            ctx.translate(body.position.x, body.position.y);
+            let scale = 1;
+            if (body === activeDropper && !reducedMotion.matches) {
+                ctx.translate(0, Math.sin(now / 420) * 1.3);
+                ctx.rotate(Math.sin(now / 560) * 0.045);
+                scale += Math.sin(now / 420) * 0.018;
+            } else {
+                const j = body.jiggle;
+                if (j && !reducedMotion.matches) {
+                    ctx.rotate(body.jiggleAngle);
+                    ctx.translate(Math.max(0, j) * data.radius * 0.8, 0);
+                    ctx.scale(1 - j, 1 + j * 0.85);
+                    ctx.rotate(-body.jiggleAngle);
+                }
+                ctx.rotate(body.angle);
+                if (body.isMergeResult && !reducedMotion.matches) {
+                    const t = Math.min(1, (now - body.createdAt) / 340);
+                    scale = 1 - 0.56 * (1 - t) ** 3 * Math.cos(t * 8);
+                    if (t >= 1) body.isMergeResult = false;
+                }
+            }
+            drawSprite(ctx, data, scale);
+            ctx.restore();
+        }
+
+        function drawMergeHalf(ctx, anim, data, t, x, y, angle) {
+            ctx.save();
+            ctx.translate(x + (anim.midX - x) * t, y + (anim.midY - y) * t);
+            ctx.rotate(angle);
+            ctx.globalAlpha = 1 - t;
+            drawSprite(ctx, data, 1 - 0.65 * t);
+            ctx.restore();
         }
 
         function openSettings(event) {
             if (event) event.stopPropagation(); 
             if (isGameOver) return;
 
-            // Патч 4.9: если открыто другое меню (лидерборд, коллекция, daily) —
+            // Переход из другого меню не должен снимать паузу.
             // «Настройки» не должны молча снимать паузу под висящей модалкой.
             if (hasBlockingModalOpen()) {
                 const lbModal = document.getElementById('leaderboard-modal');
                 if (lbModal && lbModal.style.display === 'flex') lbModal.style.display = 'none';
                 const colModal = document.getElementById('collection-modal');
                 if (colModal && colModal.style.display === 'flex') colModal.style.display = 'none';
-                const dlModal = document.getElementById('daily-modal');
-                if (dlModal && dlModal.style.display === 'flex') dlModal.style.display = 'none';
+
                 syncPauseState();
                 document.getElementById('settings-modal').style.display = 'flex';
                 return;
@@ -5270,12 +4620,17 @@
             // иначе его поздние onClose/onError могли оставить новую партию на паузе.
             isGamePlayOverAdPending = false;
             hasRevivedThisGame = false;
-            hasUsedBoosterThisGame = false;
+            broomUses = 0;
             hasUsedShakeThisGame = false;
             isShaking = false;
-            isShakeModalOpen = false;
+
             isTargetModeActive = false;
-            floatingTexts = [];
+            floatingTexts.length = 0;
+            shakeSafeUntil = 0;
+            recoilUntil = 0;
+            nextPopAt = -1000;
+            lastMergeTime = -1000;
+            resetEffects();
 
             // Патч 3: новая партия — сбрасываем сейв поля, рекорд партии и флаг первого броска
             clearFieldState();
@@ -5289,7 +4644,7 @@
             const shakeModalEl = document.getElementById('shake-modal');
             if (shakeModalEl) shakeModalEl.style.display = 'none';
             const gcReset = document.getElementById('game-container');
-            if (gcReset) gcReset.classList.remove('shaking', 'danger');
+            if (gcReset) gcReset.classList.remove('danger');
             lastDangerState = false;
             const overlay = document.getElementById('target-overlay-canvas');
             if (overlay) {
@@ -5309,7 +4664,6 @@
             document.getElementById('game-over-screen').style.display = 'none';
             document.getElementById('warning-screen').style.display = 'none';
             
-            document.querySelectorAll('.merge-glow, .merge-star, .epic-flash').forEach(el => el.remove());
 
             currentScore = 0;
             comboCount = 0;
@@ -5340,7 +4694,7 @@
             }
             
             activeDropper = null;
-            mergeAnimations = [];
+            mergeAnimations.length = 0;
             isWarningActive = false;
             warningStartTime = 0;
             warningElapsedMs = 0;
@@ -5468,7 +4822,7 @@
                     } catch (uidErr) {
                         currentPlayerUniqueID = ysdkPlayer.uniqueID || null;
                     }
-                    const data = await ysdkPlayer.getData(['bestScore', 'isMuted', 'discoveredCats', 'fieldState', 'dailyState', 'freeBroom', 'freeShake']);
+                    const data = await ysdkPlayer.getData(['bestScore', 'isMuted', 'discoveredCats', 'fieldState']);
                     if (data) {
                         // Патч 3: рекорд — максимум из локального и облачного
                         if (data.bestScore && typeof data.bestScore === 'number') {
@@ -5486,27 +4840,7 @@
                         if (data.fieldState) {
                             pendingCloudFieldState = parseFieldState(data.fieldState);
                         }
-                        // Патч 4.9: ежедневная цепочка и бесплатные заряды из облака.
-                        // Слияние «умное»: берём более свежую дату последнего получения,
-                        // при равных датах — максимальный streak (старые сейвы без этих полей просто игнорируются).
-                        if (data.dailyState && typeof data.dailyState === 'object') {
-                            const cd = data.dailyState;
-                            const cloudDate = (typeof cd.lastClaimDate === 'string') ? cd.lastClaimDate : '';
-                            const cloudStreak = Number.isInteger(cd.streak) ? Math.max(0, Math.min(7, cd.streak)) : 0;
-                            const localDate = dailyState.lastClaimDate || '';
-                            if (cloudDate > localDate) {
-                                dailyState.lastClaimDate = cloudDate;
-                                dailyState.streak = cloudStreak;
-                            } else if (cloudDate === localDate) {
-                                dailyState.streak = Math.max(dailyState.streak || 0, cloudStreak);
-                            }
-                        }
-                        if (typeof data.freeBroom === 'number' && isFinite(data.freeBroom)) {
-                            freeBroomCharges = Math.max(freeBroomCharges, Math.max(0, Math.min(3, Math.floor(data.freeBroom))));
-                        }
-                        if (typeof data.freeShake === 'number' && isFinite(data.freeShake)) {
-                            freeShakeCharges = Math.max(freeShakeCharges, Math.max(0, Math.min(3, Math.floor(data.freeShake))));
-                        }
+
                     }
                 } catch (e) {
                     console.log('Служба ysdk.getPlayer пропущена или гостевой режим:', e);
@@ -5539,10 +4873,6 @@
                 const storedMute = localStorage.getItem('cats_is_muted');
                 if (storedMute !== null) isMuted = storedMute === 'true';
             } catch (e) {}
-            // Патч 4.9: локальный фолбэк для ежедневной цепочки и бесплатных зарядов бустеров.
-            // Читаем ДО слияния с облаком, чтобы облако могло «поднять» прогресс, но не обнулить его.
-            readLocalDailyState();
-            readLocalCharges();
 
             // Патч 3: локальная коллекция видов подтягивается ДО слияния с облаком.
             // STARTER_DISCOVERED (уровни 0..3) всегда считаются открытыми.
@@ -5580,12 +4910,7 @@
                 soundBtn.innerText = isMuted ? t.sound_off : t.sound_on;
             }
 
-            // Патч 4.9: после слияния с облаком пересчитываем доступность награды и точку-подсказку
-            try {
-                refreshDailyAvailability();
-                updateDailyButtonState();
-                refreshBoosterBadges();
-            } catch (e) {}
+            applyBoosterButtonState();
         }
 
         // Троттлинг сохранений (§ 1.9): localStorage — сразу, облако — не чаще 1 раза в 5 секунд.
@@ -5642,19 +4967,14 @@
             let fieldForCloud = null;
             if (!isGameOver) {
                 const st = serializeFieldState();
-                if (st && st.cats && st.cats.length > 0) fieldForCloud = st;
+                if (hasActiveRound(st)) fieldForCloud = st;
             }
 
-            // Патч 4.9: вместе с базовыми данными уходят ежедневная цепочка и бесплатные заряды бустеров.
-            // Все поля — примитивы/массивы, чтобы старые сейвы читались без миграции.
             ysdkPlayer.setData({
                 bestScore: bestScore,
                 isMuted: isMuted,
                 discoveredCats: discoveredCats.slice(),
                 fieldState: fieldForCloud,
-                dailyState: { lastClaimDate: dailyState.lastClaimDate, streak: dailyState.streak },
-                freeBroom: freeBroomCharges,
-                freeShake: freeShakeCharges,
                 saveTs: Date.now()
             }, true).catch(err => {
                 console.log('ysdkPlayer.setData error:', err);
@@ -5716,6 +5036,7 @@
                     const img = new Image();
                     const onFinish = () => {
                         cat.img = img;
+                        if (img.naturalWidth) cacheSprite(cat);
                         loadedCount++;
                         if (loadedCount === totalImages) resolve();
                     };
@@ -6079,7 +5400,7 @@
                 || isModalShownById('leaderboard-modal')
                 || isModalShownById('booster-modal')
                 || isModalShownById('shake-modal')
-                || isModalShownById('daily-modal')
+
                 || isModalShownById('collection-modal')
                 || isModalShownById('game-over-screen');
         }
