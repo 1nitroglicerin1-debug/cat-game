@@ -805,7 +805,10 @@
             gap: 10px;
             animation: targetPulse 1.5s infinite alternate ease-in-out;
             pointer-events: auto;
-            white-space: nowrap;
+            width: max-content;
+            max-width: 100%;
+            white-space: normal;
+            text-align: center;
         }
 
         #target-overlay-canvas {
@@ -838,6 +841,7 @@
         }
 
         .target-cancel-btn {
+            flex-shrink: 0;
             background: #10B981;
             color: white;
             border: none;
@@ -2981,16 +2985,13 @@
             }
         }
 
-        // Накопленные вероятности T1…T5. Пока на поле есть T10 или T11,
-        // ускоряем набор второй вершины. После схлопывания снова смотрим на поле.
-        const SPAWN_NORMAL = [0.28, 0.54, 0.76, 0.91];
-        const SPAWN_LATE = [0.01, 0.02, 0.03, 0.07];
+        // T1…T5 во всей партии выпадают с вероятностями 22%, 23%, 23%, 18%, 14%.
+        const SPAWN_THRESHOLDS = [0.22, 0.45, 0.68, 0.86];
 
         function rollNextCat() {
-            const thresholds = getHighestCatOnField() >= 9 ? SPAWN_LATE : SPAWN_NORMAL;
             const rand = Math.random();
             nextCatLevel = 0;
-            while (nextCatLevel < thresholds.length && rand >= thresholds[nextCatLevel]) nextCatLevel++;
+            while (nextCatLevel < SPAWN_THRESHOLDS.length && rand >= SPAWN_THRESHOLDS[nextCatLevel]) nextCatLevel++;
 
             const imgEl = document.getElementById('next-item-img');
             if (imgEl) imgEl.src = CAT_LEVELS[nextCatLevel].imgSrc;
@@ -3938,6 +3939,8 @@
         }
 
         function updateTargetBannerText() {
+            // Повторная инициализация языка не должна заменять уведомление подсказкой Метёлки.
+            if (!isTargetModeActive) return;
             const textEl = document.getElementById('i18n-target-prompt');
             if (textEl) {
                 const t = translations[currentLang];
@@ -4001,6 +4004,7 @@
             if (!isGameOver) ensureDropperReady();
         }
 
+        let promptBannerTimer;
         function alertPromptBanner(text) {
             const banner = document.getElementById('target-mode-banner');
             const textEl = document.getElementById('i18n-target-prompt');
@@ -4008,7 +4012,8 @@
             const originalText = t.target_prompt.replace('{n}', targetRemovalsLeft);
             if (textEl) textEl.innerText = text;
             if (banner) banner.style.display = 'flex';
-            setTimeout(() => {
+            clearTimeout(promptBannerTimer);
+            promptBannerTimer = setTimeout(() => {
                 if (!isTargetModeActive) {
                     if (banner) banner.style.display = 'none';
                     if (textEl) textEl.innerText = originalText;
