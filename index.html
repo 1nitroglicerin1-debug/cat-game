@@ -1147,6 +1147,82 @@
             }
         }
 
+        /* Патч 4.15: milestone-модалка «Новый тир» (T8–T11) в крафтовом стиле игры.
+           Переиспользует .modal-overlay / .menu-content / .menu-btn, добавляет только
+           спрайт кота, строку бонуса и компактные отступы под мобильные экраны. */
+        .milestone-content {
+            padding: 20px 22px 22px 22px;
+        }
+
+        .milestone-cat {
+            width: 108px;
+            height: 108px;
+            margin: 0 auto 2px auto;
+            display: block;
+            object-fit: contain;
+            filter: drop-shadow(0 6px 12px rgba(60, 30, 8, 0.35));
+            pointer-events: none;
+        }
+
+        .milestone-title {
+            color: #D35400;
+            font-size: 23px;
+            line-height: 1.08;
+            margin: 0;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .milestone-name {
+            font-size: 15px;
+            font-weight: 800;
+            color: #6B4A2E;
+            margin: 0;
+            letter-spacing: 0.2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .milestone-bonus {
+            font-size: 14px;
+            font-weight: 800;
+            color: #0F7B52;
+            background: rgba(16, 185, 129, 0.14);
+            border: 2px solid rgba(16, 185, 129, 0.42);
+            border-radius: 10px;
+            padding: 7px 10px;
+            margin: 0;
+            line-height: 1.28;
+        }
+
+        .milestone-bonus[hidden] {
+            display: none;
+        }
+
+        @media (max-width: 420px) {
+            .milestone-content {
+                padding: 16px 16px 18px 16px;
+                gap: 9px;
+            }
+
+            .milestone-cat {
+                width: 92px;
+                height: 92px;
+            }
+
+            .milestone-title {
+                font-size: 19px;
+            }
+
+            .milestone-name {
+                font-size: 13.5px;
+            }
+
+            .milestone-bonus {
+                font-size: 12.5px;
+                padding: 6px 8px;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
 
             .warning-text,
@@ -1251,6 +1327,17 @@
                         <span id="i18n-booster-watch">Смотреть (Реклама)</span>
                     </button>
                     <button class="menu-btn btn-secondary" id="i18n-booster-cancel" onclick="closeBoosterModal(event)">Отмена</button>
+                </div>
+            </div>
+
+            <!-- Milestone: открыт новый высокий тир кота (T8–T11). Пауза через PauseManager. -->
+            <div id="milestone-modal" class="modal-overlay">
+                <div class="menu-content milestone-content">
+                    <img id="milestone-cat" class="milestone-cat" src="./assets/cat8.webp?v=412" alt="">
+                    <h2 class="milestone-title" id="i18n-milestone-title">Новый тир открыт!</h2>
+                    <p class="milestone-name" id="i18n-milestone-name"></p>
+                    <p class="milestone-bonus" id="i18n-milestone-bonus" hidden></p>
+                    <button class="menu-btn btn-primary" id="i18n-milestone-continue" onclick="closeMilestoneModal(event)">Продолжить</button>
                 </div>
             </div>
 
@@ -1390,6 +1477,12 @@
                 collection_close: "ЗАКРЫТЬ",
                 collection_open: "КОЛЛЕКЦИЯ",
 
+                // Патч 4.15: milestone-модалка высоких тиров (T8–T11)
+                milestone_title: "Новый тир открыт!",
+                milestone_name: "Кот {tier} · {points} очков",
+                milestone_bonus_broom: "+1 попытка «Метёлки» за видео",
+                milestone_bonus_shake: "+1 попытка «Встряски» за видео",
+                milestone_continue: "Продолжить",
             },
             en: {
                 score: "Score",
@@ -1440,6 +1533,11 @@
                 collection_close: "CLOSE",
                 collection_open: "COLLECTION",
 
+                milestone_title: "New tier unlocked!",
+                milestone_name: "Cat {tier} · {points} points",
+                milestone_bonus_broom: "+1 Broom try for a video",
+                milestone_bonus_shake: "+1 Shake try for a video",
+                milestone_continue: "Continue",
             },
             tr: {
                 score: "Puan",
@@ -1490,6 +1588,11 @@
                 collection_close: "KAPAT",
                 collection_open: "KOLEKSİYON",
 
+                milestone_title: "Yeni seviye açıldı!",
+                milestone_name: "Kedi {tier} · {points} puan",
+                milestone_bonus_broom: "Videoyla +1 süpürge hakkı",
+                milestone_bonus_shake: "Videoyla +1 sallama hakkı",
+                milestone_continue: "Devam et",
             }
         };
 
@@ -1644,6 +1747,12 @@
 
             setTxt('i18n-collection-title', t.collection_title);
             setTxt('i18n-collection-close', t.collection_close);
+
+            // Патч 4.15: статические подписи milestone-модалки; имя тира и строка
+            // бонуса собираются в openMilestoneModal() под конкретный тир.
+            setTxt('i18n-milestone-title', t.milestone_title);
+            setTxt('i18n-milestone-continue', t.milestone_continue);
+
             applyBoosterButtonState();
 
             refreshEvoStripLabels();
@@ -1693,6 +1802,7 @@
         let areSoundsPreloaded = false;
         // Патч 4.9: in-flight флаг interstitial-рекламы на экране Game Over
         let isGamePlayOverAdPending = false;
+
 
         // ===== Патч 3: бессрочное сохранение поля, коллекция видов, рекорд партии =====
         const FIELD_STATE_KEY = 'cats_field_state';
@@ -1928,6 +2038,10 @@
                 broomUses,
                 hasUsedBooster: broomUses > 0,
                 hasUsedShake: !!hasUsedShakeThisGame,
+                // Патч 4.15: активное время партии и milestone-состояние (без дюпа слотов)
+                activeRunSec: roundTo(activeRunSec, 2),
+                nextTimeRefillSec,
+                runMilestonesShown: runMilestonesShown.slice(),
                 cats: cats
             };
         }
@@ -1956,8 +2070,11 @@
 
         function buildFieldSignature(state) {
             if (!state || !state.cats) return '';
+            // Патч 4.15: активное время и рубеж автопополнения входят в сигнатуру,
+            // иначе рост activeRunSec не доезжал бы до localStorage.
             let sig = state.score + '|' + state.nextCat + '|' + state.cats.length
-                + '|' + state.broomUses + '|' + state.hasUsedShake;
+                + '|' + state.broomUses + '|' + state.hasUsedShake
+                + '|' + (state.activeRunSec || 0) + '|' + (state.nextTimeRefillSec || 0);
             for (let i = 0; i < state.cats.length; i++) {
                 const c = state.cats[i];
                 sig += '|' + c.l + ',' + Math.round(c.x / 4) + ',' + Math.round(c.y / 4);
@@ -2060,10 +2177,28 @@
                 ? Math.max(0, Math.min(BROOM_LIMIT, st.broomUses))
                 : (st.hasUsedBooster ? 1 : 0);
             hasUsedShakeThisGame = !!st.hasUsedShake;
+            // Патч 4.15: активное время и milestone-состояние партии из сейва.
+            activeRunSec = (Number.isFinite(st.activeRunSec) && st.activeRunSec > 0) ? st.activeRunSec : 0;
+            nextTimeRefillSec = (Number.isFinite(st.nextTimeRefillSec) && st.nextTimeRefillSec > BOOSTER_TIME_REFILL_INTERVAL)
+                ? st.nextTimeRefillSec
+                : BOOSTER_TIME_REFILL_INTERVAL;
+            // Рубеж автопополнения не может «отстать» от уже накопленного времени
+            while (nextTimeRefillSec <= activeRunSec) nextTimeRefillSec += BOOSTER_TIME_REFILL_INTERVAL;
+            runMilestonesShown = [];
+            if (Array.isArray(st.runMilestonesShown)) {
+                for (let i = 0; i < st.runMilestonesShown.length; i++) {
+                    const lvl = st.runMilestonesShown[i];
+                    if (MILESTONE_LEVELS.indexOf(lvl) !== -1 && runMilestonesShown.indexOf(lvl) === -1) {
+                        runMilestonesShown.push(lvl);
+                    }
+                }
+            }
+            // Отложенный milestone из прошлой сессии страницы не воскрешаем.
+            pendingMilestone = null;
+            isMilestoneModalOpen = false;
             isWarningActive = false;
             warningStartTime = 0;
             warningElapsedMs = 0;
-
             const scoreVal = document.getElementById('score-val');
             if (scoreVal) setScoreText(scoreVal, currentScore);
             const imgEl = document.getElementById('next-item-img');
@@ -2339,6 +2474,8 @@
                 const el = document.getElementById(id);
                 return !!el && el.style.display === 'flex';
             };
+            // Патч 4.15: milestone-модалка закрывается только кнопкой «Продолжить»
+            if (shown('milestone-modal')) { e.preventDefault(); return; }
             if (shown('collection-modal')) { e.preventDefault(); closeCollectionModal(); return; }
 
             if (shown('shake-modal')) { e.preventDefault(); closeShakeModal(); return; }
@@ -2778,15 +2915,26 @@
 
             function gameLoop(currentTime) {
                 animationFrameId = requestAnimationFrame(gameLoop);
+                // Патч 4.15: milestone-триггер зреет по реальному времени и ждёт, пока
+                // палец/мышь отпущены — показ не накрывает падение или слияние.
+                pollPendingMilestone(currentTime);
+
                 
                 if (!isGameOver && !isPaused) {
-                    accumulator += Math.max(0, Math.min(50, currentTime - lastTime));
+                    // Патч 4.15: dt ограничен 50 мс — сворачивание вкладки и сон телефона
+                    // не накручивают активное время партии и не двигают рубеж автопополнения.
+                    const runDtMs = Math.max(0, Math.min(50, currentTime - lastTime));
+                    accumulator += runDtMs;
                     while (accumulator >= FIXED_STEP && !isGameOver && !isPaused) {
                         accumulator -= FIXED_STEP;
                         updateShakeField(gameTime());
                         Engine.update(engine, FIXED_STEP);
                         mergeTouchingCircles();
                         updateGameLogic(FIXED_STEP);
+                    }
+                    // Активное время идёт только в живом геймплее: без паузы, Game Over и рекламы
+                    if (!isAdShowing && !isAudioSuspendedForAd) {
+                        advanceActiveRunTime(runDtMs / 1000);
                     }
 
                     tickFieldStateAutosave();
@@ -2983,6 +3131,17 @@
             if (window.PointerEvent) {
                 document.addEventListener('pointerdown', handleTargetPointerDown, { passive: false });
             }
+
+            // Патч 4.15: milestone-модалка не должна накрывать удержание пальца/мыши на стакане
+            document.addEventListener('pointerdown', () => { isPointerDown = true; }, true);
+            document.addEventListener('pointerup', () => { isPointerDown = false; }, true);
+            document.addEventListener('pointercancel', () => { isPointerDown = false; }, true);
+            document.addEventListener('touchstart', () => { isPointerDown = true; }, { passive: true, capture: true });
+            document.addEventListener('touchend', () => { isPointerDown = false; }, { passive: true, capture: true });
+            document.addEventListener('touchcancel', () => { isPointerDown = false; }, { passive: true, capture: true });
+            document.addEventListener('mousedown', () => { isPointerDown = true; }, true);
+            document.addEventListener('mouseup', () => { isPointerDown = false; }, true);
+            window.addEventListener('blur', () => { isPointerDown = false; });
         }
 
         // T1…T5 во всей партии выпадают с вероятностями 22%, 23%, 23%, 18%, 14%.
@@ -3263,6 +3422,9 @@
                         applyMergeJiggle(newCat, midX, midY, CAT_LEVELS[newLevel].radius);
                         // Патч 3: фиксируем открытие нового вида (тост + полоса эволюции)
                         markCatDiscovered(newLevel);
+                        // Патч 4.15: высокий тир (T8..T11) — пополнение потраченных слотов
+                        // бустеров и отложенная milestone-модалка (не поверх слияния).
+                        if (isMilestoneLevel(newLevel)) onMilestoneTierReached(newLevel);
 
                         updateScore(gainedPoints);
                         // Патч 4: всплывающие очки и бейдж комбо прямо на Canvas
@@ -3389,6 +3551,255 @@
                 // Патч 4.10: во время игры рекорд отправляем с троттлингом (не чаще 1 раза в 5 с),
                 // и только если он реально больше подтверждённого серверного lbBest.
                 if (lbBest === null || bestScore > lbBest) saveScoreToLeaderboard(bestScore, false);
+            }
+        }
+
+        // ===== Патч 4.15: монетизация длинных сессий =====
+        // 1) Учёт активного времени партии (только живой геймплей, dt ограничен в gameLoop).
+        // 2) Milestone-модалка на T8..T11 (индексы 7..10 в CAT_LEVELS) с отложенным interstitial.
+        // 3) Пополнение потраченных слотов бустеров (всегда только за Rewarded Video).
+        // 4) Sticky-баннер Yandex SDK.
+        const MILESTONE_LEVELS = [7, 8, 9, 10];        // T8..T11 (0-based индексация CAT_LEVELS)
+        const MILESTONE_MODAL_DELAY_MS = 700;          // отложенный показ после слияния
+        const MILESTONE_INTERSTITIAL_MIN_RUN_SEC = 120;// порог активного времени для interstitial
+        const MILESTONE_INTERSTITIAL_COOLDOWN = 150000;// 150 с между milestone-показами
+        const RESTART_INTERSTITIAL_MIN_RUN_SEC = 90;   // порог времени для первого рестарта
+        const BOOSTER_TIME_REFILL_INTERVAL = 240;      // 4 минуты чистого геймплея = +1 Метёлка
+
+        let activeRunSec = 0;                          // активные секунды текущей партии
+        let nextTimeRefillSec = BOOSTER_TIME_REFILL_INTERVAL;
+        let runMilestonesShown = [];                   // тиры, уже отмеченные в этой партии
+        let pendingMilestone = null;                   // { level, dueAt } — ждёт показа
+        let isMilestoneModalOpen = false;
+        let isMilestoneInterstitialInFlight = false;
+        let isPointerDown = false;                     // палец/мышь зажаты на сцене
+        let stickyBannerRequested = false;
+
+        function isMilestoneLevel(level) {
+            return MILESTONE_LEVELS.indexOf(level) !== -1;
+        }
+
+        function milestoneTierLabel(level) {
+            // T8 = уровень 7 в CAT_LEVELS (0-based) -> «T8»
+            return 'T' + (level + 1);
+        }
+
+        function isMilestoneMenuOpen() {
+            return isMilestoneModalOpen || isModalShownById('milestone-modal');
+        }
+
+        // Активное время партии + порог автопополнения Метёлки каждые 240 с.
+        function advanceActiveRunTime(deltaSec) {
+            if (isGameOver || isPaused || isAdShowing) return;
+            if (!(deltaSec > 0) || !isFinite(deltaSec)) return;
+            activeRunSec += deltaSec;
+            if (activeRunSec >= nextTimeRefillSec) {
+                nextTimeRefillSec = activeRunSec + BOOSTER_TIME_REFILL_INTERVAL;
+                refillBoosterSlot('broom', 'time');
+            }
+        }
+
+        // Пополнение ТОЛЬКО потраченного слота (сверх лимитов 2/2 и 1/1 не раздуваем).
+        // Возвращает true, если слот реально восстановлен (значит нужен бейдж на HUD).
+        function refillBoosterSlot(kind, reason) {
+            let refilled = false;
+            if (kind === 'broom') {
+                if (broomUses > 0) {
+                    broomUses = Math.max(0, broomUses - 1);
+                    refilled = true;
+                }
+            } else if (kind === 'shake') {
+                if (hasUsedShakeThisGame === true) {
+                    hasUsedShakeThisGame = false;
+                    refilled = true;
+                }
+            }
+            if (refilled) {
+                try { applyBoosterButtonState(); } catch (e) {}
+                try { saveFieldStateNow(); } catch (e) {}
+                try { scheduleCloudSave(); } catch (e) {}
+            }
+            return refilled;
+        }
+
+        // Вызывается из handleCatContacts сразу после markCatDiscovered(newLevel).
+        function onMilestoneTierReached(level) {
+            if (isGameOver) return;
+            const refilledBroom = refillBoosterSlot('broom', 'tier');
+            let refilledShake = false;
+            if (level === 8 || level === 10) {
+                refilledShake = refillBoosterSlot('shake', 'tier');
+            }
+            // Дедупликация: модалка по тиру показывается один раз за партию.
+            // Цепное комбо (например T8 -> T9 в одном кадре) оставляет только самый высокий тир.
+            const alreadyShown = runMilestonesShown.indexOf(level) !== -1;
+            if (alreadyShown) {
+                // Бонус уже мог сработать выше через refillBoosterSlot — просто сохраняем слоты.
+                if (refilledBroom || refilledShake) {
+                    try { saveFieldStateNow(); } catch (e) {}
+                }
+                return;
+            }
+            runMilestonesShown.push(level);
+            const dueAt = performance.now() + MILESTONE_MODAL_DELAY_MS;
+            const bonus = [];
+            if (refilledBroom) bonus.push('broom');
+            if (refilledShake) bonus.push('shake');
+            // Если в окне ожидания уже висит другой milestone — побеждает более высокий тир,
+            // а его бонусы объединяются, чтобы игрок не потерял пополнение слота.
+            if (!pendingMilestone || level >= pendingMilestone.level) {
+                const mergedBonus = pendingMilestone
+                    ? pendingMilestone.bonus.concat(bonus)
+                    : bonus;
+                pendingMilestone = {
+                    level: level,
+                    dueAt: dueAt,
+                    bonus: mergedBonus.filter((v, i, arr) => arr.indexOf(v) === i)
+                };
+            } else if (bonus.length) {
+                pendingMilestone.bonus = pendingMilestone.bonus.concat(bonus)
+                    .filter((v, i, arr) => arr.indexOf(v) === i);
+            }
+            try { saveFieldStateNow(); } catch (e) {}
+        }
+
+        // Тик из gameLoop: ждём 700 мс после слияния, отпущенный палец/мышь,
+        // отсутствие Game Over, рекламы и любых других модалок.
+        function pollPendingMilestone(nowPerf) {
+            if (!pendingMilestone) return;
+            if (isAdShowing || isAudioSuspendedForAd || isMilestoneInterstitialInFlight) return;
+            if (isMilestoneModalOpen) return;
+            if (isGameOver || isPointerDown) return;
+            if (hasBlockingModalOpen()) return;
+            if (nowPerf < pendingMilestone.dueAt) return;
+
+            const data = pendingMilestone;
+            pendingMilestone = null;
+            openMilestoneModal(data.level, data.bonus || []);
+        }
+
+        function openMilestoneModal(level, bonus) {
+            if (isGameOver || isMilestoneModalOpen) return;
+            const modal = document.getElementById('milestone-modal');
+            if (!modal) return;
+            const t = translations[currentLang] || translations.ru;
+
+            const img = document.getElementById('milestone-cat');
+            if (img && CAT_LEVELS[level]) img.src = CAT_LEVELS[level].imgSrc;
+
+            const titleEl = document.getElementById('i18n-milestone-title');
+            if (titleEl) titleEl.innerText = t.milestone_title;
+
+            const nameEl = document.getElementById('i18n-milestone-name');
+            if (nameEl) {
+                nameEl.innerText = String(t.milestone_name)
+                    .replace('{tier}', milestoneTierLabel(level))
+                    .replace('{points}', String(CAT_LEVELS[level] ? CAT_LEVELS[level].points : 0));
+            }
+
+            const bonusEl = document.getElementById('i18n-milestone-bonus');
+            if (bonusEl) {
+                const lines = [];
+                if (bonus.indexOf('broom') !== -1 && t.milestone_bonus_broom) lines.push(t.milestone_bonus_broom);
+                if (bonus.indexOf('shake') !== -1 && t.milestone_bonus_shake) lines.push(t.milestone_bonus_shake);
+                if (lines.length) {
+                    bonusEl.innerText = lines.join('\n');
+                    bonusEl.hidden = false;
+                } else {
+                    bonusEl.innerText = '';
+                    bonusEl.hidden = true;
+                }
+            }
+
+            const btn = document.getElementById('i18n-milestone-continue');
+            if (btn) btn.innerText = t.milestone_continue;
+
+            isMilestoneModalOpen = true;
+            modal.style.display = 'flex';
+            syncPauseState();
+        }
+
+        function requestMilestoneInterstitial() {
+            if (isMilestoneInterstitialInFlight) return;
+            if (!ysdk || !ysdk.adv || typeof ysdk.adv.showFullscreenAdv !== 'function') return;
+            if (isAdShowing) return;
+            if (activeRunSec < MILESTONE_INTERSTITIAL_MIN_RUN_SEC) return;
+            const now = Date.now();
+            if (lastInterstitialTime && (now - lastInterstitialTime) < MILESTONE_INTERSTITIAL_COOLDOWN) return;
+
+            isMilestoneInterstitialInFlight = true;
+            beginAdBreak();
+            syncPauseState();
+            let closed = false;
+            const finish = () => {
+                if (closed) return;
+                closed = true;
+                isMilestoneInterstitialInFlight = false;
+                endAdBreak();
+                syncPauseState();
+            };
+            try {
+                lastInterstitialTime = now;
+                ysdk.adv.showFullscreenAdv({
+                    callbacks: {
+                        onOpen: () => {
+                            beginAdBreak();
+                            syncPauseState();
+                        },
+                        onClose: () => finish(),
+                        onError: () => finish()
+                    }
+                });
+            } catch (e) {
+                finish();
+            }
+        }
+
+        function closeMilestoneModal(event) {
+            if (event) event.stopPropagation();
+            if (!isMilestoneModalOpen) return;
+            isMilestoneModalOpen = false;
+            const modal = document.getElementById('milestone-modal');
+            if (modal) modal.style.display = 'none';
+            syncPauseState();
+            // Интерстишал — строго ПОСЛЕ «Продолжить» и строго по условиям.
+            requestMilestoneInterstitial();
+        }
+
+        // Sticky-баннер Yandex SDK: один безопасный запрос после инициализации SDK.
+        function initStickyBanner() {
+            if (stickyBannerRequested) return;
+            if (!ysdk || !ysdk.adv) return;
+            stickyBannerRequested = true;
+            try {
+                const applyBanner = (status) => {
+                    try {
+                        if (status && status.stickyAdvIsShowing) return;
+                        if (typeof ysdk.adv.showBannerAdv !== 'function') return;
+                        const res = ysdk.adv.showBannerAdv();
+                        if (res && typeof res.catch === 'function') {
+                            res.catch(() => {});
+                        }
+                    } catch (e) {
+                        console.log('Sticky-баннер недоступен:', e);
+                    }
+                };
+                if (typeof ysdk.adv.getBannerAdvStatus === 'function') {
+                    const st = ysdk.adv.getBannerAdvStatus();
+                    if (st && typeof st.then === 'function') {
+                        st.then(applyBanner).catch(() => {
+                            try {
+                                if (typeof ysdk.adv.showBannerAdv === 'function') ysdk.adv.showBannerAdv();
+                            } catch (e) {}
+                        });
+                    } else {
+                        applyBanner(st);
+                    }
+                } else {
+                    applyBanner(null);
+                }
+            } catch (e) {
+                console.log('Sticky-баннер недоступен:', e);
             }
         }
 
@@ -4567,7 +4978,10 @@
         function canShowInterstitial() {
             if (!ysdk || !ysdk.adv) return false;
             if (isAdShowing) return false;
-            if (completedGames < 1) return false;
+            // Патч 4.15: длинная партия без единого Game Over — тоже основание для показа.
+            // completedGames >= 1 (базовое правило) ИЛИ activeRunSec >= 90 (первый рестарт
+            // после долгой партии). Базовый кулдаун 75 с остаётся обязательным.
+            if (completedGames < 1 && activeRunSec < RESTART_INTERSTITIAL_MIN_RUN_SEC) return false;
             const now = Date.now();
             if (lastInterstitialTime && (now - lastInterstitialTime) < INTERSTITIAL_MIN_INTERVAL) return false;
             return true;
@@ -4632,7 +5046,15 @@
             broomUses = 0;
             hasUsedShakeThisGame = false;
             isShaking = false;
-
+            // Патч 4.15: активное время, рубеж автопополнения и milestone-тиры —
+            // только к текущей партии, поэтому сбрасываются строго здесь.
+            activeRunSec = 0;
+            nextTimeRefillSec = BOOSTER_TIME_REFILL_INTERVAL;
+            runMilestonesShown = [];
+            pendingMilestone = null;
+            isMilestoneModalOpen = false;
+            const milestoneEl = document.getElementById('milestone-modal');
+            if (milestoneEl) milestoneEl.style.display = 'none';
             isTargetModeActive = false;
             floatingTexts.length = 0;
             shakeSafeUntil = 0;
@@ -4805,6 +5227,8 @@
                     // § 1.9 Сохранение настроек и рекорда через ysdk.getPlayer()
                     // Не блокируем старт игры ожиданием ответа сервера
                     initPlayer().catch(() => {});
+                    // Патч 4.15: sticky-баннер — один безопасный запрос после init SDK.
+                    initStickyBanner();
                 } catch (err) {
                     console.error('Ошибка инициализации YaGames SDK:', err);
                     setLanguage(detectInitialLanguage());
@@ -5411,6 +5835,7 @@
                 || isModalShownById('shake-modal')
 
                 || isModalShownById('collection-modal')
+                || isModalShownById('milestone-modal')
                 || isModalShownById('game-over-screen');
         }
 
@@ -5443,7 +5868,6 @@
                 setTimeout(() => preloadAudio(), 300);
             }
         }
-
         // Спрайты грузим заранее — от них зависит отрисовка, но это лишь ~110 КБ
         document.addEventListener('DOMContentLoaded', () => {
             preloadImagesPromise()
