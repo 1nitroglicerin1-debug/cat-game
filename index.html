@@ -3613,6 +3613,8 @@
                             syncPauseState();
                         },
                         onRewarded: () => {
+                            // Не очищаем поле повторно при дубле или запоздалой награде.
+                            if (isRescueAdClosed || hasRevivedThisGame || !isGameOver) return;
                             applyRescue();
                         },
                         onClose: () => {
@@ -3687,7 +3689,7 @@
             }
             
             for (let b of bodiesToRemove) {
-                createMergeExplosion(b.position.x, b.position.y, false);
+                createMergeExplosion(b.position.x, b.position.y, +b.label);
             }
             Composite.remove(engine.world, bodiesToRemove);
 
@@ -4349,7 +4351,9 @@
 
         function createMergeExplosion(x, y, level, finale = false) {
             const now = gameTime();
-            const data = CAT_LEVELS[level];
+            // Если тир не задан или некорректен, берём цвет и радиус T1.
+            const tier = Number.isInteger(level) ? CAT_LEVELS[level] : null;
+            const data = tier || CAT_LEVELS[0];
             if (finale) recoilUntil = now + 380;
             for (let i = 0; i < (finale ? 2 : 1); i++) {
                 const w = waves[waveCursor++ % waves.length];
